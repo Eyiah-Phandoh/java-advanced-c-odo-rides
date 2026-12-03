@@ -1,0 +1,60 @@
+package com.amalitech.odorides;
+
+import com.amalitech.odorides.harness.DataGenerator;
+import com.amalitech.odorides.harness.StressHarness;
+import com.amalitech.odorides.io.LogOpener;
+import com.amalitech.odorides.report.SettlementReport;
+import com.amalitech.odorides.settlement.SettlementException;
+import com.amalitech.odorides.settlement.SettlementJob;
+import com.amalitech.odorides.settlement.SettlementResult;
+
+import java.nio.file.Path;
+
+/**
+ * Odo Rides daily driver settlement.
+ *
+ * <pre>
+ *   run                       settle the day's trip logs in ./data and print driver earnings
+ *   stress [runs] [threads]   settle repeatedly and compare with data/EXPECTED.txt
+ *   generate                  regenerate the sample data and expected answer
+ * </pre>
+ */
+public final class OdoRidesApp {
+
+    private static final Path DATA = Path.of("data");
+    private static final int RUN_THREADS = 8;
+    private static final int DEFAULT_STRESS_RUNS = 200;
+    private static final int DEFAULT_STRESS_THREADS = 16;
+
+    private OdoRidesApp() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        String command = args.length > 0 ? args[0] : "run";
+        try {
+            switch (command) {
+                case "generate" -> new DataGenerator(DATA).generate();
+                case "stress" -> new StressHarness(DATA).run(
+                        intArg(args, 1, DEFAULT_STRESS_RUNS), intArg(args, 2, DEFAULT_STRESS_THREADS));
+                default -> settleAndReport();
+            }
+        } catch (SettlementException e) {
+            // Nothing has been printed: a failed settlement produces no report at all, and a
+            // non-zero exit code so any scheduler or script sees the failure.
+            System.err.println("SETTLEMENT ABORTED, no earnings reported: " + e.getMessage());
+            if (e.getCause() != null) {
+                System.err.println("  cause: " + e.getCause());
+            }
+            System.exit(1);
+        }
+    }
+
+    private static void settleAndReport() throws SettlementException, InterruptedException {
+        SettlementResult result = new SettlementJob(DATA, RUN_THREADS, LogOpener.utf8()).run();
+        SettlementReport.print(result, System.out);
+    }
+
+    private static int intArg(String[] args, int index, int fallback) {
+        return args.length > index ? Integer.parseInt(args[index]) : fallback;
+    }
+}

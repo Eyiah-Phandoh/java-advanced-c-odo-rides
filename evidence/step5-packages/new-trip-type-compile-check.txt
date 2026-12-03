@@ -1,0 +1,28 @@
+# Proof that a new trip kind cannot be silently missed.
+# In a scratch copy of src/ (not committed), the only change is: add 'record DeliveryTrip(...) implements Trip'
+# and list it in Trip's permits clause.
+
+## 1. Plain build: javac --release 21
+.\com\amalitech\odorides\settlement\FileTally.java:37: error: the switch statement does not cover all possible input values
+            switch (trip) {
+            ^
+1 error
+javac exit code: 1
+
+## 2. Same, asking javac to report every exhaustiveness error before stopping:
+##    javac --release 21 -XDshould-stop.ifError=FLOW
+.\com\amalitech\odorides\settlement\FileTally.java:37: error: the switch statement does not cover all possible input values
+            switch (trip) {
+            ^
+.\com\amalitech\odorides\settlement\SettlementRules.java:28: error: the switch expression does not cover all possible input values
+        int percent = switch (trip) {
+                      ^
+2 errors
+javac exit code: 1
+
+# Reading: the build fails until both places that need a delivery rule are written: the driver
+# share (SettlementRules) and the per-trip bookkeeping (FileTally). A plain build stops at the
+# first file with an error; fixing it surfaces the next, so neither can be skipped. Run 2 shows
+# the full list at once.
+# TripLineParser matches text, so the compiler cannot check it. Until it has a "DELIVERY" case,
+# delivery lines are rejected loudly rather than settled as zero (bad-input-before-after.txt, case 2).

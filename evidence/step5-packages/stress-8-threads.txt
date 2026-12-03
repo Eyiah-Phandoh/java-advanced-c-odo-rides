@@ -1,0 +1,6 @@
+# branch: refactor/packages (based on 2984426); package structure + sealed Trip
+# command: java -jar target/odo-rides.jar stress 500 8
+# date: 2026-12-03T14:04:59Z
+
+--- 500 runs on 8 threads: 0 wrong, 0 with a crashed worker, 500 correct
+--- log readers opened: 75000, closed: 75000

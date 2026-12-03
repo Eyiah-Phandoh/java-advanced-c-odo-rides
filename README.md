@@ -13,21 +13,31 @@ what it reports.
 
 ## Running it
 
-Plain Java, no external dependencies. You need JDK 21. Sample data is already in `data/`.
+Plain Java, no external dependencies. You need JDK 21 or later (the code targets Java 21).
+Sample data is already in `data/`. Run the commands from the repository root, because the job
+reads `./data`.
 
 ```bash
-javac -d target/classes src/main/java/BatchTally.java
+# build with Maven (produces target/odo-rides.jar)
+mvn -q package
 
 # run the job once and print the driver earnings
-java -cp target/classes BatchTally run
+java -jar target/odo-rides.jar run
 
-# reproduce the failures: runs the job many times and compares each result
-# with the known correct answer (default 200 runs on 16 threads)
-java -cp target/classes BatchTally stress
-java -cp target/classes BatchTally stress 500 8     # runs, then threads
+# stress: run the job many times and compare each result with the known correct answer
+# (default 200 runs on 16 threads)
+java -jar target/odo-rides.jar stress
+java -jar target/odo-rides.jar stress 500 8     # runs, then threads
 
 # regenerate the sample data (optional; rewrites data/ and the expected answer)
-java -cp target/classes BatchTally generate
+java -jar target/odo-rides.jar generate
+```
+
+Without Maven:
+
+```bash
+javac --release 21 -d target/classes $(find src/main/java -name "*.java")
+java -cp target/classes com.amalitech.odorides.OdoRidesApp run
 ```
 
 Run `stress` first, before changing anything. It is your evidence: note how many runs
