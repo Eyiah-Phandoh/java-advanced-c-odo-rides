@@ -1,0 +1,42 @@
+# Review finding: driver IDs were not validated. A byte-order mark (BOM) at the start of a trip log
+# turned the first trip's driver into a 13th payee; the totals still balanced, so nothing noticed.
+# Scratch copies of data/ only. Correct: DRIVER_03 earns 2679341; 12 drivers; total 31961066.
+# date: 2026-12-03T16:18:28Z. cat -A notation: M-oM-;M-? is the BOM's three bytes.
+
+======================================================================
+CASE 1: trips_001_h06.log saved with a UTF-8 BOM (first line: DRIVER_03,T001-01,STANDARD,4263)
+--- original (289af4f, 1-thread variant)
+  DRIVER_03: 2675931
+  ?DRIVER_03: 3410
+Total paid to drivers: 31961066
+exit 0
+--- previous version (f43df2e)
+  DRIVER_03: 2675931
+  ?DRIVER_03: 3410
+Total paid to drivers: 31961066
+exit 0
+audit:   drivers paid:           13
+--- fixed (branch fix/driver-ids): the BOM is an encoding marker, stripped, not part of the ID
+  DRIVER_03: 2679341
+Total paid to drivers: 31961066
+exit 0
+audit:   drivers paid:           12
+
+======================================================================
+CASE 2: trailing space in a driver ID: line 7 of trips_042 -> 'DRIVER_06 ,T042-07,STANDARD,6294'
+--- previous version (f43df2e)
+  DRIVER_06: 2693332
+  DRIVER_06 : 5035
+Total paid to drivers: 31961066
+audit:   drivers paid:           13
+--- fixed
+SETTLEMENT ABORTED, no earnings reported: data\trips_042_h17.log, line 7: driver id "DRIVER_06 " may contain only letters, digits, '_' and '-'
+
+======================================================================
+CASE 3: invisible zero-width space (U+200B) inside a driver ID, mid-file: line 9 of trips_042 (DRIVER_08,T042-09,STANDARD,3469) -> 'DRIVER_<U+200B>08'
+--- previous version (f43df2e)
+  DRIVER_08: 2685815
+Total paid to drivers: 31961066
+audit:   drivers paid:           13
+--- fixed
+SETTLEMENT ABORTED, no earnings reported: data\trips_042_h17.log, line 9: driver id "DRIVER_\u200B08" may contain only letters, digits, '_' and '-'

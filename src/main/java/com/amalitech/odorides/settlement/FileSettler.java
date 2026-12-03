@@ -20,6 +20,8 @@ import java.util.HexFormat;
 /** Settles one trip log. This is the unit of work each worker thread runs. */
 final class FileSettler {
 
+    private static final String BYTE_ORDER_MARK = "﻿";
+
     private FileSettler() {
     }
 
@@ -40,6 +42,11 @@ final class FileSettler {
             String line;
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
+                if (lineNumber == 1 && line.startsWith(BYTE_ORDER_MARK)) {
+                    // Some editors start UTF-8 files with a byte-order mark. It marks the
+                    // encoding; it is not part of the first driver's ID.
+                    line = line.substring(BYTE_ORDER_MARK.length());
+                }
                 Trip trip = TripLineParser.parse(line);
                 Integer earlierLine = tally.add(trip, lineNumber);
                 if (earlierLine != null) {

@@ -16,4 +16,15 @@ public sealed interface Trip permits StandardTrip, PoolTrip {
     String tripId();
 
     long farePesewas();
+
+    /**
+     * Checks that {@code trip}'s IDs and fare are valid. Each record also checks itself when it
+     * is built; the parser calls this as well, so a new kind of trip whose record forgets to
+     * validate is still checked before it can be paid.
+     *
+     * @throws IllegalArgumentException if an ID is malformed or the fare is negative
+     */
+    static void requireValid(Trip trip) {
+        TripValidation.requireValid(trip.driverId(), trip.tripId(), trip.farePesewas());
+    }
 }

@@ -28,12 +28,15 @@ public final class TripLineParser {
         String type = fields[2];
         long fare = parseFare(fields[3]);
         try {
-            return switch (type) {
+            Trip trip = switch (type) {
                 case "STANDARD" -> new StandardTrip(driverId, tripId, fare);
                 case "POOL" -> new PoolTrip(driverId, tripId, fare);
                 default -> throw new MalformedTripException(
                         "unknown trip type \"" + type + "\": there is no settlement rule for it");
             };
+            // Checked here too, so a new kind of trip is validated even if its record forgets.
+            Trip.requireValid(trip);
+            return trip;
         } catch (IllegalArgumentException invalidTrip) {
             throw new MalformedTripException(invalidTrip.getMessage());
         }
