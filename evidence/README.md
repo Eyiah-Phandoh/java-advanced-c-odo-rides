@@ -8,7 +8,7 @@ notes.
 ## Before and after
 
 `before/` is the original program (`289af4f`) run through the original harness. `after/` is the
-final code (`593f2bc`) run through the packaged harness, with the same commands on the same
+final code (`d908c5f`) run through the packaged harness, with the same commands on the same
 machine. The packaged harness makes the same three comparisons against `EXPECTED.txt` and prints
 the same lines, with one difference in meaning: "crashed" used to mean "a worker died and the run
 carried on"; now a worker failure aborts the run, so "crashed" means "the run aborted", and such a
@@ -30,7 +30,7 @@ run also counts as wrong. See the "Stress harness changes" section of [`DESIGN.m
 |---|---|---|
 | Readers opened / closed, `stress 200 16` | 30,000 / **0** | 30,000 / 30,000 |
 | Readers opened / closed, soak | not run | 300,000 / 300,000 |
-| Peak OS file handles, `stress 400 1` | **25,651** | 328, flat |
+| Peak OS file handles, `stress 400 1` | **25,651** | 325, flat |
 | `run` (8 threads) | 39 crash traces, total **26,650,542**, exit code 0 | 31,961,066; stdout identical to the reference, byte for byte |
 
 Across all of `after/`: **3,900 settlements, 0 wrong, 0 crashed**, and every reader closed.
@@ -45,7 +45,7 @@ Across all of `after/`: **3,900 settlements, 0 wrong, 0 crashed**, and every rea
 | [`step4-failure-propagation/`](step4-failure-propagation/) | Bad input in scratch copies (unknown type, bad fare, missing field, negative fare, invalid UTF-8): the original pays a wrong total with exit code 0; the fix aborts with file and line. |
 | [`step5-packages/`](step5-packages/) | After splitting into packages: same results, same bad-input outcomes. Its `new-trip-type-compile-check.txt` is from that commit, so its line numbers are out of date; the current check is in `after/`. |
 | [`step6-reconciliation-audit/`](step6-reconciliation-audit/) | The improvement: duplicate trips rejected, a deliberately re-introduced merge bug caught on clean data, and a sample audit file. |
-| [`review-fixes/`](review-fixes/) | Fixes from an independent review of the pushed work: an upper-case `.LOG` file that my refactor had started skipping (now settled, and unsettled files listed in the audit); a time limit, shown failing a hung read in about 2 s where the previous version was still hanging after 60 s; and each reconciliation check shown catching a fault injected for it. |
+| [`review-fixes/`](review-fixes/) | Fixes from two independent reviews: an upper-case `.LOG` file that my refactor had started skipping (now settled, and unsettled files listed in the audit); a time limit, shown failing a hung read in about 2 s where the previous version was still hanging after 60 s; each reconciliation check shown catching a fault injected for it; driver IDs with a byte-order mark or invisible characters, which split one driver into two payees (`driver-ids.txt`); and three smaller fixes (`smaller-fixes.txt`). |
 | [`after/`](after/) | Final code, rerun with the same commands as `before/`, plus thread scaling (3 samples each) and the delivery compile check, including what the compiler does *not* check. |
 
 ## Reproducing

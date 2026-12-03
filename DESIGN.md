@@ -23,7 +23,7 @@ guarantees the merging thread sees everything a worker wrote.
 
 The run has a **time limit** (10 minutes by default; a normal day takes under a second). Files still
 running at the limit are cancelled and the run fails naming the first one, so a hung read can't
-stall payroll with no alert (#8). This is the one place I don't use try-with-resources on purpose:
+stall payroll with no alert (#9). This is the one place I don't use try-with-resources on purpose:
 `ExecutorService.close()` waits with no limit, which would bring the hang back. Instead the job calls
 `shutdownNow()`, allows a short grace period, and runs workers as daemon threads, so even a read that
 ignores interrupts can't keep the program alive.
@@ -37,11 +37,12 @@ I chose this over:
 - **`ConcurrentHashMap.merge` with `LongAdder`.** This is correct too, but correctness then depends
   on every future edit using only atomic operations. One `get`-then-`put` brings back #1.
   Confinement doesn't depend on that discipline.
-- **Virtual threads.** They put no limit on concurrency. A fixed pool also caps open file handles,
-  which matters given #4.
+- **Virtual threads.** They put no limit on concurrency by themselves. A `Semaphore` could add one,
+  but a fixed pool already gives that cap, so open file handles are bounded (#4) with less code.
+  The work is tiny files, not thousands of blocking calls, so virtual threads gain nothing here.
 
 It is still parallel, though the gain is modest because each file is only 60 lines: on the final
-code, 4 to 8 threads are about 1.5x faster than 1 thread
+code, 8 threads are about 2x faster than 1 thread (1.5x in an earlier, noisier run)
 ([`thread-scaling.txt`](evidence/after/thread-scaling.txt), 3 samples each).
 
 ## 2. Errors: stop the whole settlement instead of skipping bad data
@@ -53,6 +54,14 @@ partial report looks exactly like a correct one, which is what made the old job 
 A delay while someone fixes the input is cheaper than a driver silently underpaid. Checked
 exceptions force every caller to handle failure, and `Math.multiplyExact` and `addExact` turn a
 corrupt, huge fare into an error instead of a plausible wrong number.
+
+Every trip is validated in one shared place, `TripValidation`. Each record calls it when it is
+built, and the parser calls `Trip.requireValid` on every trip it produces. So a new kind of trip
+whose record forgets to validate is still checked before it can be paid (#6).
+
+A known simplification: after one file fails, `invokeAll` still lets the other files finish before
+the job aborts. With 150 small files that costs well under a second, so I kept the simpler code over
+cancelling the rest early.
 
 ### Assumptions to confirm with finance
 
@@ -66,6 +75,7 @@ each needs the business's confirmation.
 | A trip ID is unique across the whole day | A repeated ID was paid twice | Narrow the check (for example to the same driver and fare) |
 | One bad line stops the whole day | Partial pay looks like correct pay | Add a quarantine list that a person must sign off before paying |
 | `.log` is matched ignoring case; other files are listed in the audit but not settled | The same behaviour on every server; nothing is skipped invisibly | Require a manifest of expected files from upstream |
+| Driver and trip IDs may contain only letters, digits, `_` and `-` | An invisible character silently made a second payee (#6) | Widen the pattern in `TripValidation` (one place) |
 
 ## 3. Trip kinds: a sealed type and switches with no `default`
 
@@ -117,7 +127,7 @@ there's no report.
 | Lines counted from the raw bytes = trips settled | A line skipped, merged or read twice | Parser changed to skip line 7: `9000 != 8850` |
 | Bytes read = file sizes on disk | A log read only partly, or changed while being settled | Log cut off after 10 lines: `283772 != 285352` |
 | Per-file subtotals = per-driver earnings | An update lost or counted twice while merging | Lost-update bug reinserted: `31961066 != 226729` |
-| No trip ID twice | A log delivered twice | Overpayment of 3,410 pesewas rejected |
+| Distinct trip IDs = trips settled | A trip paid twice. A repeat is also rejected as soon as it is seen, naming both places. | Overpayment of 3,410 pesewas rejected |
 
 All four are demonstrated in [`reconciliation-checks.txt`](evidence/review-fixes/reconciliation-checks.txt)
 and [`audit-checks.txt`](evidence/step6-reconciliation-audit/audit-checks.txt).

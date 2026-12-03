@@ -58,7 +58,7 @@ java -cp target/classes com.amalitech.odorides.OdoRidesApp run
 
 If anything is wrong, the job prints `SETTLEMENT ABORTED` with the file, the line and the reason
 to stderr, prints **no report** and writes no audit, and exits with code 1. That covers:
-- a malformed line, an unknown trip type or an invalid fare;
+- a malformed line, an unknown trip type, an invalid fare or a malformed driver or trip ID;
 - an unreadable file, or a run that passes its time limit (10 minutes);
 - a trip logged twice;
 - totals that don't reconcile.
