@@ -1,0 +1,60 @@
+# Bad-input check: one defect injected into line 7 of data/trips_042_h17.log in a scratch copy.
+# Original line 7: DRIVER_06,T042-07,STANDARD,6294
+# BEFORE = original program (commit 289af4f) with runOnce forced to 1 thread, so only input handling differs.
+# AFTER  = fixed program on branch fix/failure-propagation, normal 8-thread run.
+# Correct totals for the clean data: total 31961066, pool fares 2916834, 662 pool trips.
+
+======================================================================
+CASE 1-control-unmodified    line 7 -> DRIVER_06,T042-07,STANDARD,6294
+--- BEFORE (exit code 0)
+Pool fares collected: 2916834 (662 pool trips)
+Total paid to drivers: 31961066
+--- AFTER (exit code 0)
+Pool fares collected: 2916834 (662 pool trips)
+Total paid to drivers: 31961066
+
+======================================================================
+CASE 2-unknown-type-DELIVERY    line 7 -> DRIVER_06,T042-07,DELIVERY,6294
+--- BEFORE (exit code 0)
+Pool fares collected: 2916834 (662 pool trips)
+Total paid to drivers: 31956031
+--- AFTER (exit code 1)
+SETTLEMENT ABORTED, no earnings reported: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+
+======================================================================
+CASE 3-fare-not-a-number    line 7 -> DRIVER_06,T042-07,STANDARD,45O0
+--- BEFORE (exit code 0)
+Pool fares collected: 2888224 (656 pool trips)
+Total paid to drivers: 31760108
+      1 	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+      1 Exception in thread "pool-1-thread-1" java.lang.NumberFormatException: For input string: "45O0"
+--- AFTER (exit code 1)
+SETTLEMENT ABORTED, no earnings reported: data\trips_042_h17.log, line 7: fare "45O0" is not a whole number of pesewas
+
+======================================================================
+CASE 4-missing-fare-field    line 7 -> DRIVER_06,T042-07,STANDARD
+--- BEFORE (exit code 0)
+Pool fares collected: 2888224 (656 pool trips)
+Total paid to drivers: 31760108
+      1 Exception in thread "pool-1-thread-1" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+--- AFTER (exit code 1)
+SETTLEMENT ABORTED, no earnings reported: data\trips_042_h17.log, line 7: expected driver,trip,type,fare but found "DRIVER_06,T042-07,STANDARD"
+
+======================================================================
+CASE 5-negative-fare    line 7 -> DRIVER_06,T042-07,STANDARD,-6294
+--- BEFORE (exit code 0)
+Pool fares collected: 2916834 (662 pool trips)
+Total paid to drivers: 31950996
+--- AFTER (exit code 1)
+SETTLEMENT ABORTED, no earnings reported: data\trips_042_h17.log, line 7: fare -6294 is negative
+
+======================================================================
+CASE 6-invalid-utf8-bytes    line 7 -> (line 7 with bytes 0xFF 0xFE appended, not valid UTF-8)
+--- BEFORE (exit code 0)
+Pool fares collected: 2888224 (656 pool trips)
+Total paid to drivers: 31760108
+      1 	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+      1 Exception in thread "pool-1-thread-1" java.lang.NumberFormatException: For input string: "6294??"
+--- AFTER (exit code 1)
+SETTLEMENT ABORTED, no earnings reported: could not read trip log data\trips_042_h17.log
+  cause: java.nio.charset.MalformedInputException: Input length = 1

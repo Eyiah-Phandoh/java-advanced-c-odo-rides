@@ -1,0 +1,15 @@
+# branch: fix/failure-propagation; harness pointed at the scratch copy with DELIVERY on line 7 of trips_042
+# command (cwd = scratch copy): java BatchTally stress 50 16
+
+run 0: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 1: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 2: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 3: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 4: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 5: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 6: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 7: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 8: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+run 9: a worker failed, run aborted: data\trips_042_h17.log, line 7: unknown trip type "DELIVERY": there is no settlement rule for it
+--- 50 runs on 16 threads: 50 wrong, 50 with a crashed worker, 0 correct
+--- log readers opened: 7500, closed: 7500

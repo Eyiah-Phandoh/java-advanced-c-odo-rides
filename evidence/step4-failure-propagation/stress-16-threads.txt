@@ -1,0 +1,6 @@
+# branch: fix/failure-propagation (based on d5e58cb); change: validate lines, reject unknown types, abort job on any worker failure
+# command: java BatchTally stress 500 16
+# date: 2026-12-03T13:58:57Z
+
+--- 500 runs on 16 threads: 0 wrong, 0 with a crashed worker, 500 correct
+--- log readers opened: 75000, closed: 75000

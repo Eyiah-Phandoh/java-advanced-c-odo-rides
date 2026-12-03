@@ -31,48 +31,114 @@ public class BatchTally {
         }
     }
 
+    // Raised when the day's trips cannot be settled exactly. The job stops rather than pay
+    // drivers from partial or guessed data; the message says which file and line, and why.
+    static final class SettlementException extends Exception {
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        SettlementException(String message, Throwable cause) {
+            super(message, cause);
+        }
+
+        SettlementException(Path file, int line, String problem) {
+            super(file + ", line " + line + ": " + problem);
+        }
+    }
+
     // Counts every log reader opened and closed. The stress mode reports them.
     static final AtomicInteger READERS_OPENED = new AtomicInteger();
     static final AtomicInteger READERS_CLOSED = new AtomicInteger();
 
     public static void main(String[] args) throws Exception {
         String cmd = args.length > 0 ? args[0] : "run";
-        switch (cmd) {
-            case "generate" -> generate();
-            case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
-                                    args.length > 2 ? Integer.parseInt(args[2]) : 16);
-            default -> new BatchTally().runOnce();
+        try {
+            switch (cmd) {
+                case "generate" -> generate();
+                case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
+                                        args.length > 2 ? Integer.parseInt(args[2]) : 16);
+                default -> new BatchTally().runOnce();
+            }
+        } catch (SettlementException e) {
+            // Nothing has been printed yet: a failed settlement produces no report at all,
+            // and a non-zero exit code so any scheduler or script sees the failure.
+            System.err.println("SETTLEMENT ABORTED, no earnings reported: " + e.getMessage());
+            if (e.getCause() != null) System.err.println("  cause: " + e.getCause());
+            System.exit(1);
         }
     }
 
-    // Read one log file into its own, thread-confined tally.
-    static FileTally processFile(Path f) throws IOException {
+    // Read one log file into its own, thread-confined tally. A line that cannot be settled
+    // exactly stops the job with its file and line number: nothing is skipped or guessed.
+    static FileTally processFile(Path f) throws SettlementException {
         Map<String, Long> earnings = new HashMap<>();
         long poolFares = 0;
         Set<String> poolNotes = new HashSet<>();
         // try-with-resources: the reader is closed on every exit path, including exceptions.
         try (BufferedReader r = openLog(f)) {
             String line;
+            int lineNo = 0;
             while ((line = r.readLine()) != null) {
-                String[] p = line.split(",");
+                lineNo++;
+                String[] p = line.split(",", -1);
+                if (p.length != 4 || p[0].isBlank() || p[1].isBlank()) {
+                    throw new SettlementException(f, lineNo,
+                            "expected driver,trip,type,fare but found \"" + line + "\"");
+                }
                 String key = p[0];
                 String id = p[1];
                 String type = p[2];
-                long value = Long.parseLong(p[3]);
-                if (type.equals("STANDARD")) {
-                    earnings.merge(key, value * 80 / 100, Long::sum);
-                } else if (type.equals("POOL")) {
-                    earnings.merge(key, value * 70 / 100, Long::sum);
-                    poolFares += value;
-                    poolNotes.add("Pool trip " + id + " for " + key + ": fare " + value + ", driver share 70%");
+                long value = parseFare(f, lineNo, p[3]);
+                switch (type) {
+                    case "STANDARD" -> earnings.merge(key, driverShare(f, lineNo, value, 80), Math::addExact);
+                    case "POOL" -> {
+                        earnings.merge(key, driverShare(f, lineNo, value, 70), Math::addExact);
+                        poolFares = Math.addExact(poolFares, value);
+                        poolNotes.add("Pool trip " + id + " for " + key + ": fare " + value + ", driver share 70%");
+                    }
+                    default -> throw new SettlementException(f, lineNo,
+                            "unknown trip type \"" + type + "\": there is no settlement rule for it");
                 }
             }
+        } catch (IOException e) {
+            throw new SettlementException("could not read trip log " + f, e);
+        } catch (ArithmeticException e) {
+            throw new SettlementException("earnings in " + f + " overflowed a long", e);
         }
         return new FileTally(earnings, poolFares, poolNotes);
     }
 
-    long tally(int threads) throws Exception {
-        List<Callable<FileTally>> tasks = listData().stream()
+    static long parseFare(Path f, int lineNo, String raw) throws SettlementException {
+        final long fare;
+        try {
+            fare = Long.parseLong(raw);
+        } catch (NumberFormatException e) {
+            throw new SettlementException(f, lineNo, "fare \"" + raw + "\" is not a whole number of pesewas");
+        }
+        if (fare < 0) {
+            throw new SettlementException(f, lineNo, "fare " + fare + " is negative");
+        }
+        return fare;
+    }
+
+    // Driver's share in whole pesewas, truncated exactly as the original job did. multiplyExact
+    // turns a corrupt, absurdly large fare into an error instead of a silently wrapped number.
+    static long driverShare(Path f, int lineNo, long fare, int percent) throws SettlementException {
+        try {
+            return Math.multiplyExact(fare, percent) / 100;
+        } catch (ArithmeticException e) {
+            throw new SettlementException(f, lineNo, "fare " + fare + " is too large to settle");
+        }
+    }
+
+    long tally(int threads) throws SettlementException, InterruptedException {
+        List<Path> files;
+        try {
+            files = listData();
+        } catch (IOException e) {
+            throw new SettlementException("could not list trip logs in " + DATA.toAbsolutePath(), e);
+        }
+        List<Callable<FileTally>> tasks = files.stream()
                 .<Callable<FileTally>>map(f -> () -> processFile(f))
                 .toList();
 
@@ -82,7 +148,7 @@ public class BatchTally {
         List<FileTally> results = new ArrayList<>();
         try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
             for (Future<FileTally> result : pool.invokeAll(tasks)) {
-                results.add(result.get());
+                results.add(awaitResult(result));
             }
         }
 
@@ -90,8 +156,8 @@ public class BatchTally {
         long mergedPoolFares = 0;
         Set<String> mergedNotes = new HashSet<>();
         for (FileTally t : results) {
-            t.earnings().forEach((driver, amount) -> mergedEarnings.merge(driver, amount, Long::sum));
-            mergedPoolFares += t.poolFares();
+            t.earnings().forEach((driver, amount) -> mergedEarnings.merge(driver, amount, Math::addExact));
+            mergedPoolFares = Math.addExact(mergedPoolFares, t.poolFares());
             mergedNotes.addAll(t.poolNotes());
         }
         totals = Map.copyOf(mergedEarnings);
@@ -99,11 +165,22 @@ public class BatchTally {
         warnings = Set.copyOf(mergedNotes);
 
         long grand = 0;
-        for (long v : totals.values()) grand += v;
+        for (long v : totals.values()) grand = Math.addExact(grand, v);
         return grand;
     }
 
-    void runOnce() throws Exception {
+    // Unwraps a worker's outcome. A worker failure is rethrown on the calling thread with its
+    // real cause, so the job fails as a whole instead of reporting totals missing a file.
+    static FileTally awaitResult(Future<FileTally> result) throws SettlementException, InterruptedException {
+        try {
+            return result.get();
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof SettlementException settlementError) throw settlementError;
+            throw new SettlementException("a settlement worker failed unexpectedly", e.getCause());
+        }
+    }
+
+    void runOnce() throws SettlementException, InterruptedException {
         long grand = tally(8);
         System.out.println("Earnings per driver (pesewas):");
         new TreeMap<>(totals).forEach((k, v) -> System.out.println("  " + k + ": " + v));
@@ -172,23 +249,29 @@ public class BatchTally {
         String[] e = Files.readString(DATA.resolve("EXPECTED.txt")).trim().split(",");
         long expGrand = Long.parseLong(e[0]), expScalar = Long.parseLong(e[1]);
         int expWarnings = Integer.parseInt(e[2]);
-        AtomicInteger crashedWorkers = new AtomicInteger();
-        Thread.setDefaultUncaughtExceptionHandler((t, ex) -> crashedWorkers.incrementAndGet());
         READERS_OPENED.set(0);
         READERS_CLOSED.set(0);
         int wrong = 0, crashedRuns = 0, shown = 0;
         for (int i = 0; i < runs; i++) {
-            int before = crashedWorkers.get();
             BatchTally job = new BatchTally();
-            long grand = job.tally(threads);
-            boolean crashed = crashedWorkers.get() > before;
+            // A worker failure now aborts the whole run (it no longer dies silently on its
+            // thread), so a "crashed" run is one where tally() threw. It has no result, so it
+            // also counts as wrong.
+            long grand;
+            try {
+                grand = job.tally(threads);
+            } catch (SettlementException ex) {
+                crashedRuns++;
+                wrong++;
+                if (shown++ < 10) System.out.println("run " + i + ": a worker failed, run aborted: " + ex.getMessage());
+                continue;
+            }
             boolean bad = grand != expGrand || job.poolFares != expScalar || job.warnings.size() != expWarnings;
-            if (crashed) crashedRuns++;
             if (bad) wrong++;
-            if ((crashed || bad) && shown++ < 10) {
+            if (bad && shown++ < 10) {
                 System.out.println("run " + i + ": grand " + grand + " (expected " + expGrand + "), pool fares "
                         + job.poolFares + " (expected " + expScalar + "), pool settlement notes " + job.warnings.size()
-                        + " (expected " + expWarnings + ")" + (crashed ? ", a worker thread crashed" : ""));
+                        + " (expected " + expWarnings + ")");
             }
         }
         System.out.println("--- " + runs + " runs on " + threads + " threads: " + wrong + " wrong, "
