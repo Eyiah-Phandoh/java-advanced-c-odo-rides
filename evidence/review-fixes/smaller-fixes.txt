@@ -1,0 +1,33 @@
+# Smaller review findings, fixed on branch fix/review-nits. Scratch folders only.
+# date: 2026-12-03T16:21:26Z
+
+== 1. 'generate' now clears old trip logs with the same matching as the settlement
+--- before generate: STALE_999.LOG
+Generated 150 files. Expected: grand total 31961066, pool fares 2916834, 662 pool settlement notes.
+--- STALE_999.LOG still there after generate? no
+--- generated data identical to the committed data/? yes
+(On Windows the previous version's '*.log' glob also matched .LOG; on Linux it did not, while the
+ settlement's listing ignores case everywhere. Both now use TripLogFiles, so they always agree.)
+
+== 2. Which duplicate is reported no longer varies between runs
+fixed,    run 1: trip T001-01 appears twice, at data\trips_001_h06.log, line 1 and at data\trips_151_h06.log, line 1; it would be paid twice
+fixed,    run 2: trip T001-01 appears twice, at data\trips_001_h06.log, line 1 and at data\trips_151_h06.log, line 1; it would be paid twice
+fixed,    run 3: trip T001-01 appears twice, at data\trips_001_h06.log, line 1 and at data\trips_151_h06.log, line 1; it would be paid twice
+fixed,    run 4: trip T001-01 appears twice, at data\trips_001_h06.log, line 1 and at data\trips_151_h06.log, line 1; it would be paid twice
+fixed,    run 5: trip T001-01 appears twice, at data\trips_001_h06.log, line 1 and at data\trips_151_h06.log, line 1; it would be paid twice
+previous, run 1: trip T001-58 appears twice, at data\trips_001_h06.log, line 58 and at data\trips_151_h06.log, line 58; it would be paid twice
+previous, run 2: trip T001-01 appears twice, at data\trips_001_h06.log, line 1 and at data\trips_151_h06.log, line 1; it would be paid twice
+previous, run 3: trip T001-20 appears twice, at data\trips_001_h06.log, line 20 and at data\trips_151_h06.log, line 20; it would be paid twice
+
+== 3. The duplicate-trip check is now a recorded figure in the audit, not a hard-coded line
+Reconciliation: PASSED (the job refuses to report if any check fails)
+Each check compares two figures produced independently.
+  [ok] lines in the trip logs (counted from raw bytes) = trips settled: 9000 = 9000
+       would catch: a line skipped, merged or read twice while parsing
+  [ok] bytes read = trip log sizes on disk: 285352 = 285352
+       would catch: a trip log read only partly, or changed while it was being settled
+  [ok] sum of per-file driver subtotals = sum of per-driver earnings: 31961066 = 31961066
+       would catch: an update lost or counted twice when merging results from worker threads
+  [ok] distinct trip ids = trips settled: 9000 = 9000
+       would catch: a trip paid twice (a repeat is also rejected earlier, naming both places)
+

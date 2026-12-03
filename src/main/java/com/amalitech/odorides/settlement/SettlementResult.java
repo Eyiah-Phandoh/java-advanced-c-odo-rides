@@ -72,7 +72,7 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, SortedM
      */
     static SettlementResult combine(TripLogFiles.Listing listing, List<FileTally> tallies)
             throws SettlementException {
-        rejectTripsPaidTwice(tallies);
+        long distinctTripIds = rejectTripsPaidTwice(tallies);
 
         Map<String, Long> earnings = new HashMap<>();
         Map<String, Long> tripsByDriver = new HashMap<>();
@@ -98,7 +98,10 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, SortedM
                 new ReconciliationCheck("sum of per-file driver subtotals = sum of per-driver earnings",
                         "an update lost or counted twice when merging results from worker threads",
                         sum(files, FileSummary::driverSubtotal),
-                        earnings.values().stream().reduce(0L, Math::addExact)));
+                        earnings.values().stream().reduce(0L, Math::addExact)),
+                new ReconciliationCheck("distinct trip ids = trips settled",
+                        "a trip paid twice (a repeat is also rejected earlier, naming both places)",
+                        distinctTripIds, sum(files, FileSummary::tripsSettled)));
         List<ReconciliationCheck> failed = checks.stream().filter(check -> !check.passed()).toList();
         if (!failed.isEmpty()) {
             throw new SettlementException("reconciliation failed, the totals cannot be trusted: "
@@ -108,12 +111,24 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, SortedM
                 files, checks, listing.otherFiles());
     }
 
-    /** A trip id in two files means a log was delivered twice or a trip was double-logged. */
-    private static void rejectTripsPaidTwice(List<FileTally> tallies) throws SettlementException {
+    /**
+     * A trip id in two files means a log was delivered twice or a trip was double-logged.
+     * Files are visited in name order and trips in line order, so the same data always reports
+     * the same duplicate.
+     *
+     * @return how many distinct trip ids there are
+     */
+    private static long rejectTripsPaidTwice(List<FileTally> tallies) throws SettlementException {
         Map<String, String> firstSeenAt = new HashMap<>();
-        for (FileTally tally : tallies) {
+        List<FileTally> inFileOrder = tallies.stream()
+                .sorted(Comparator.comparing((FileTally tally) -> tally.summary().file()))
+                .toList();
+        for (FileTally tally : inFileOrder) {
             Path file = tally.summary().file();
-            for (Map.Entry<String, Integer> trip : tally.tripLines().entrySet()) {
+            List<Map.Entry<String, Integer>> tripsInLineOrder = tally.tripLines().entrySet().stream()
+                    .sorted(Map.Entry.comparingByValue())
+                    .toList();
+            for (Map.Entry<String, Integer> trip : tripsInLineOrder) {
                 String here = file + ", line " + trip.getValue();
                 String earlier = firstSeenAt.putIfAbsent(trip.getKey(), here);
                 if (earlier != null) {
@@ -122,6 +137,7 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, SortedM
                 }
             }
         }
+        return firstSeenAt.size();
     }
 
     private static long sum(List<FileSummary> files, ToLongFunction<FileSummary> field) {

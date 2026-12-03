@@ -1,7 +1,8 @@
 package com.amalitech.odorides.harness;
 
+import com.amalitech.odorides.io.TripLogFiles;
+
 import java.io.IOException;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -29,10 +30,9 @@ public final class DataGenerator {
 
     public void generate() throws IOException {
         Files.createDirectories(dataDirectory);
-        try (DirectoryStream<Path> oldLogs = Files.newDirectoryStream(dataDirectory, "*.log")) {
-            for (Path log : oldLogs) {
-                Files.delete(log);
-            }
+        // Same matching as the settlement (".log" in any case), so no stale log survives to be settled.
+        for (Path oldLog : TripLogFiles.scan(dataDirectory).tripLogs()) {
+            Files.delete(oldLog);
         }
         Random rnd = new Random(SEED);
         long expectedGrand = 0;

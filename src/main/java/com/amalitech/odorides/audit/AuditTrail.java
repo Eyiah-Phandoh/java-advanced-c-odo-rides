@@ -69,8 +69,6 @@ public final class AuditTrail {
             line(out, "  [ok] " + check);
             line(out, "       would catch: " + check.catches());
         }
-        line(out, "  [ok] no trip id appears more than once across all trip logs");
-        line(out, "       would catch: a trip log delivered twice, or a trip logged twice");
         line(out, "");
         line(out, "Control totals (must match the earnings report)");
         line(out, "  total paid to drivers:  " + result.totalPaidToDrivers());
