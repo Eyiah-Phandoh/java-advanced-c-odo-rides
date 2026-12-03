@@ -1,0 +1,29 @@
+# Each reconciliation check must be able to fail. Faults are injected into scratch copies;
+# the data is the clean sample data in every case. Correct total: 31961066.
+
+======================================================================
+CHECK: bytes read = trip log sizes on disk
+FAULT: trips_042_h17.log handed over cut off after 10 lines (a truncated copy, or a log still
+       being written). Every line read is valid, so only the size check can notice.
+caught: reconciliation failed, the totals cannot be trusted: bytes read = trip log sizes on disk: 283772 != 285352
+
+======================================================================
+CHECK: lines in the trip logs (counted from raw bytes) = trips settled
+FAULT: a future change makes the parser loop skip line 7 of every file.
+injected into FileSettler.java:
+    43:                if (lineNumber == 7) { continue; } // INJECTED FAULT
+SETTLEMENT ABORTED, no earnings reported: reconciliation failed, the totals cannot be trusted: lines in the trip logs (counted from raw bytes) = trips settled: 9000 != 8850
+exit 1
+
+======================================================================
+CHECK: sum of per-file driver subtotals = sum of per-driver earnings
+FAULT: the merge overwrites instead of adding (the lost-update bug this lab is about).
+injected into SettlementResult.java:
+    83:            tally.earningsByDriver().forEach(earnings::put); // INJECTED FAULT
+SETTLEMENT ABORTED, no earnings reported: reconciliation failed, the totals cannot be trusted: sum of per-file driver subtotals = sum of per-driver earnings: 31961066 != 226729
+exit 1
+
+======================================================================
+REPORT FINGERPRINT: the audit's report SHA-256 matches the report saved from stdout
+audit says:  72c920d816f236a72bf3f9e1eb4f9c79a3a8f859cd3553fba75e29f5f2b66dbd
+sha256sum:   72c920d816f236a72bf3f9e1eb4f9c79a3a8f859cd3553fba75e29f5f2b66dbd

@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
@@ -25,13 +26,17 @@ final class FileSettler {
     static FileTally settle(Path file, LogOpener opener) throws SettlementException {
         FileTally.Accumulator tally = new FileTally.Accumulator();
         MessageDigest sha256 = newSha256();
+        CountingInputStream counted;
         int lineNumber = 0;
         // try-with-resources closes the log on every path, including a bad line part-way through.
-        // The bytes are hashed as they are read, so the fingerprint is of exactly what was settled.
+        // The raw bytes are hashed and counted as they are read, so the fingerprint and the
+        // byte and line counts describe exactly what was settled, independently of the reader.
         // newDecoder() reports malformed UTF-8 instead of replacing it, so a corrupt file fails.
         try (InputStream log = opener.open(file);
-             BufferedReader reader = new BufferedReader(new InputStreamReader(
-                     new DigestInputStream(log, sha256), StandardCharsets.UTF_8.newDecoder()))) {
+             CountingInputStream counting = new CountingInputStream(new DigestInputStream(log, sha256));
+             BufferedReader reader = new BufferedReader(
+                     new InputStreamReader(counting, StandardCharsets.UTF_8.newDecoder()))) {
+            counted = counting;
             String line;
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
@@ -49,7 +54,17 @@ final class FileSettler {
         } catch (IOException e) {
             throw new SettlementException("could not read trip log " + file, e);
         }
-        return tally.toTally(file, lineNumber, HexFormat.of().formatHex(sha256.digest()));
+        return tally.toTally(new FileTally.ReadStats(file, counted.lines(), counted.bytes(), sizeOnDisk(file),
+                HexFormat.of().formatHex(sha256.digest())));
+    }
+
+    /** Read from the file system separately, after settling, so it can be compared with what was read. */
+    private static long sizeOnDisk(Path file) throws SettlementException {
+        try {
+            return Files.size(file);
+        } catch (IOException e) {
+            throw new SettlementException("could not read the size of trip log " + file, e);
+        }
     }
 
     private static MessageDigest newSha256() {

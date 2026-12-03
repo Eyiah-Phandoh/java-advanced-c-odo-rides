@@ -58,13 +58,15 @@ public final class OdoRidesApp {
         SettlementResult result = new SettlementJob(DATA, RUN_THREADS, LogOpener.nio()).run();
         // The audit is written before the report: if finance cannot get the audit, they get
         // no report either, rather than figures they have no way to check.
+        String report = SettlementReport.render(result);
         Path audit;
         try {
-            audit = AuditTrail.write(result, DATA, AUDIT, Instant.now());
+            audit = AuditTrail.write(result, SettlementReport.sha256(report), DATA, AUDIT, Instant.now());
         } catch (IOException e) {
             throw new SettlementException("could not write the settlement audit in " + AUDIT.toAbsolutePath(), e);
         }
-        SettlementReport.print(result, System.out);
+        System.out.print(report);
+        System.out.flush();
         // stderr, so the earnings report on stdout stays exactly as it always was.
         System.err.println("Settlement audit written to " + audit);
     }

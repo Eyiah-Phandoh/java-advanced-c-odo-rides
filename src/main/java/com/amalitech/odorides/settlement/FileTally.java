@@ -17,16 +17,22 @@ import java.util.Set;
  *
  * @param summary          the file's audit record
  * @param earningsByDriver pesewas earned per driver in this file
+ * @param tripsByDriver    trips settled per driver in this file, for the audit
  * @param poolNotes        one settlement note per pool trip in this file
  * @param tripLines        the line each trip id was read from, used to detect a trip paid twice
  */
-record FileTally(FileSummary summary, Map<String, Long> earningsByDriver, Set<String> poolNotes,
-                 Map<String, Integer> tripLines) {
+record FileTally(FileSummary summary, Map<String, Long> earningsByDriver, Map<String, Long> tripsByDriver,
+                 Set<String> poolNotes, Map<String, Integer> tripLines) {
 
     FileTally {
         earningsByDriver = Map.copyOf(earningsByDriver);
+        tripsByDriver = Map.copyOf(tripsByDriver);
         poolNotes = Set.copyOf(poolNotes);
         tripLines = Map.copyOf(tripLines);
+    }
+
+    /** The per-file counts, gathered while the file is read; see {@link FileSettler}. */
+    record ReadStats(Path file, long linesInFile, long bytesRead, long bytesOnDisk, String sha256) {
     }
 
     /**
@@ -36,6 +42,7 @@ record FileTally(FileSummary summary, Map<String, Long> earningsByDriver, Set<St
     static final class Accumulator {
 
         private final Map<String, Long> earningsByDriver = new HashMap<>();
+        private final Map<String, Long> tripsByDriver = new HashMap<>();
         private final Set<String> poolNotes = new HashSet<>();
         private final Map<String, Integer> tripLines = new HashMap<>();
         private long trips;
@@ -55,8 +62,9 @@ record FileTally(FileSummary summary, Map<String, Long> earningsByDriver, Set<St
             }
             long share = SettlementRules.driverShare(trip);
             earningsByDriver.merge(trip.driverId(), share, Math::addExact);
+            tripsByDriver.merge(trip.driverId(), 1L, Math::addExact);
             // Kept separately from the per-driver map on purpose: the job checks that the two
-            // add up to the same total (see Reconciliation).
+            // add up to the same total (see SettlementResult.combine).
             driverSubtotal = Math.addExact(driverSubtotal, share);
             trips++;
             // No default: a new kind of trip must state whether it has extra bookkeeping.
@@ -73,10 +81,10 @@ record FileTally(FileSummary summary, Map<String, Long> earningsByDriver, Set<St
             return null;
         }
 
-        FileTally toTally(Path file, long linesRead, String sha256) {
-            FileSummary summary = new FileSummary(file, linesRead, trips, poolTrips, driverSubtotal,
-                    poolFaresPesewas, sha256);
-            return new FileTally(summary, earningsByDriver, poolNotes, tripLines);
+        FileTally toTally(ReadStats read) {
+            FileSummary summary = new FileSummary(read.file(), read.linesInFile(), read.bytesRead(),
+                    read.bytesOnDisk(), trips, poolTrips, driverSubtotal, poolFaresPesewas, read.sha256());
+            return new FileTally(summary, earningsByDriver, tripsByDriver, poolNotes, tripLines);
         }
     }
 }

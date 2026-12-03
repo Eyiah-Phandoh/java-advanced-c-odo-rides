@@ -23,18 +23,20 @@ import java.util.stream.Collectors;
  * from any thread without being changed.
  *
  * @param earningsByDriver pesewas earned per driver, ordered by driver id
+ * @param tripsByDriver    trips settled per driver, ordered by driver id, for the audit
  * @param poolFaresPesewas total pool fares collected
  * @param poolNotes        one settlement note per pool trip
  * @param files            the audit record of each trip log, in file order
  * @param reconciliation   the control checks, all of which passed
  * @param otherFiles       files in the trip log folder that are not trip logs and were not settled
  */
-public record SettlementResult(SortedMap<String, Long> earningsByDriver, long poolFaresPesewas,
-                               Set<String> poolNotes, List<FileSummary> files,
+public record SettlementResult(SortedMap<String, Long> earningsByDriver, SortedMap<String, Long> tripsByDriver,
+                               long poolFaresPesewas, Set<String> poolNotes, List<FileSummary> files,
                                List<ReconciliationCheck> reconciliation, List<Path> otherFiles) {
 
     public SettlementResult {
         earningsByDriver = Collections.unmodifiableSortedMap(new TreeMap<>(earningsByDriver));
+        tripsByDriver = Collections.unmodifiableSortedMap(new TreeMap<>(tripsByDriver));
         poolNotes = Set.copyOf(poolNotes);
         files = List.copyOf(files);
         reconciliation = List.copyOf(reconciliation);
@@ -58,7 +60,14 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, long po
      * Merges the per-file tallies and reconciles them. Runs on one thread, after every worker
      * has finished.
      *
-     * @param listing what was found in the trip log folder, to prove every trip log was settled
+     * <p>Each check compares figures that are produced independently, so it can actually fail:
+     * <ul>
+     *   <li>lines counted from the raw bytes, against trips the parser and accumulator settled;</li>
+     *   <li>bytes read, against the file size the file system reports afterwards;</li>
+     *   <li>totals added up per file, against totals added up per driver across files.</li>
+     * </ul>
+     *
+     * @param listing what was found in the trip log folder
      * @throws SettlementException if a trip id appears in two files, or any control check fails
      */
     static SettlementResult combine(TripLogFiles.Listing listing, List<FileTally> tallies)
@@ -66,35 +75,37 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, long po
         rejectTripsPaidTwice(tallies);
 
         Map<String, Long> earnings = new HashMap<>();
+        Map<String, Long> tripsByDriver = new HashMap<>();
         long poolFares = 0;
         Set<String> notes = new HashSet<>();
         List<FileSummary> files = new ArrayList<>(tallies.size());
         for (FileTally tally : tallies) {
             tally.earningsByDriver().forEach((driver, amount) -> earnings.merge(driver, amount, Math::addExact));
+            tally.tripsByDriver().forEach((driver, count) -> tripsByDriver.merge(driver, count, Math::addExact));
             poolFares = Math.addExact(poolFares, tally.summary().poolFaresPesewas());
             notes.addAll(tally.poolNotes());
             files.add(tally.summary());
         }
         files.sort(Comparator.comparing(FileSummary::file));
 
-        long linesRead = sum(files, FileSummary::linesRead);
-        long tripsSettled = sum(files, FileSummary::tripsSettled);
-        long fileSubtotals = sum(files, FileSummary::driverSubtotal);
-        long poolTrips = sum(files, FileSummary::poolTrips);
-        long driverEarnings = earnings.values().stream().reduce(0L, Math::addExact);
-
         List<ReconciliationCheck> checks = List.of(
-                new ReconciliationCheck("trip logs found = trip logs settled", listing.tripLogs().size(), files.size()),
-                new ReconciliationCheck("lines read = trips settled", linesRead, tripsSettled),
+                new ReconciliationCheck("lines in the trip logs (counted from raw bytes) = trips settled",
+                        "a line skipped, merged or read twice while parsing",
+                        sum(files, FileSummary::linesInFile), sum(files, FileSummary::tripsSettled)),
+                new ReconciliationCheck("bytes read = trip log sizes on disk",
+                        "a trip log read only partly, or changed while it was being settled",
+                        sum(files, FileSummary::bytesRead), sum(files, FileSummary::bytesOnDisk)),
                 new ReconciliationCheck("sum of per-file driver subtotals = sum of per-driver earnings",
-                        fileSubtotals, driverEarnings),
-                new ReconciliationCheck("pool trips counted = pool settlement notes", poolTrips, notes.size()));
+                        "an update lost or counted twice when merging results from worker threads",
+                        sum(files, FileSummary::driverSubtotal),
+                        earnings.values().stream().reduce(0L, Math::addExact)));
         List<ReconciliationCheck> failed = checks.stream().filter(check -> !check.passed()).toList();
         if (!failed.isEmpty()) {
             throw new SettlementException("reconciliation failed, the totals cannot be trusted: "
                     + failed.stream().map(ReconciliationCheck::toString).collect(Collectors.joining("; ")));
         }
-        return new SettlementResult(new TreeMap<>(earnings), poolFares, notes, files, checks, listing.otherFiles());
+        return new SettlementResult(new TreeMap<>(earnings), new TreeMap<>(tripsByDriver), poolFares, notes,
+                files, checks, listing.otherFiles());
     }
 
     /** A trip id in two files means a log was delivered twice or a trip was double-logged. */
