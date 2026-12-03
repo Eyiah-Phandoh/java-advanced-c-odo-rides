@@ -1,0 +1,16 @@
+# commit: 289af4f (original program)
+# command: java BatchTally stress 200 16
+# date: 2026-12-03T13:41:05Z  java: openjdk version "25.0.5.0.2" 2026-10-22 LTS
+
+run 0: grand 26503606 (expected 31961066), pool fares 2434863 (expected 2916834), pool settlement notes 513 (expected 662), a worker thread crashed
+run 1: grand 31752864 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 577 (expected 662)
+run 2: grand 31841030 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 505 (expected 662)
+run 3: grand 21641450 (expected 31961066), pool fares 1986609 (expected 2916834), pool settlement notes 368 (expected 662), a worker thread crashed
+run 4: grand 31714847 (expected 31961066), pool fares 2910431 (expected 2916834), pool settlement notes 540 (expected 662)
+run 5: grand 31826785 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 445 (expected 662)
+run 6: grand 31827034 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 469 (expected 662)
+run 7: grand 31768682 (expected 31961066), pool fares 2915218 (expected 2916834), pool settlement notes 579 (expected 662)
+run 8: grand 21581490 (expected 31961066), pool fares 1993854 (expected 2916834), pool settlement notes 368 (expected 662), a worker thread crashed
+run 9: grand 31885381 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 565 (expected 662)
+--- 200 runs on 16 threads: 200 wrong, 27 with a crashed worker, 0 correct
+--- log readers opened: 30000, closed: 0

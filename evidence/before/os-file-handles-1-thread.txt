@@ -1,0 +1,15 @@
+# commit: 289af4f (original program)
+# command: java -Xms2g -Xmx2g BatchTally stress 400 1
+# method: PowerShell sampled the java process's OS HandleCount every ~300 ms while it ran (Windows 11, JDK 25 with --release 21)
+
+samples: 59,427,1230,2336,1389,2589,3749,845,1593,2043,2877,4069,5344,6640,7884,9072,6254,2081,3130,4265,5440,6918,8418,9676,10968,12168,13368,14619,15822,16945,18109,19391,20643,21878,23030,24318,25651,23242,17747,11359,4563,5810,7020,8311,9752,11011,12236,13610,14991,16261,17611,18939
+max handles: 25651
+
+--- 400 runs on 1 threads: 0 wrong, 0 with a crashed worker, 400 correct
+--- log readers opened: 60000, closed: 0
+
+Reading: every result is correct on one thread, yet open OS handles climb steadily into the tens of
+thousands. They fall only when the garbage collector happens to run and the JDK's cleaner closes the
+abandoned file streams; then they climb again. Nothing in the program ever closes them. On a host with
+a per-process file-descriptor limit (Linux defaults are often 1024) the job would hit "Too many open
+files" and fail to open new trip logs as soon as the limit is reached before a GC.
