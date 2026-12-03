@@ -1,0 +1,15 @@
+# branch: fix/shared-state
+# Is it correct because it is genuinely concurrent, or because it was serialized?
+# Wall-clock time of `java BatchTally stress 300 <threads>` (300 full settlements each), 8-core machine.
+
+1 threads:  12917 ms for 300 runs
+2 threads:   8148 ms for 300 runs
+4 threads:   6630 ms for 300 runs
+8 threads:   6589 ms for 300 runs
+16 threads:  7806 ms for 300 runs
+
+Reading: going from 1 to 4 threads roughly halves the time, so files really are processed in
+parallel. There are no locks on the hot path: workers share nothing while reading. The curve
+flattens after 4 because each file is tiny (60 lines) and the work is mostly file I/O and
+task overhead, not CPU. Past 8 threads (the core count) the extra threads only add overhead.
+This is a single timing sample on a laptop, so it is indicative, not a benchmark.

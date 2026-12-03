@@ -16,10 +16,20 @@ public class BatchTally {
     static final int RECORDS_PER_FILE = 60;
     static final Path DATA = Paths.get("data");
 
-    // Shared tallies. These are final, so they are safe to share... right?
-    final Map<String, Long> totals = new HashMap<>();   // pesewas earned per driver
-    long poolFares = 0;                                   // pool fares collected, for the pool report
-    final List<String> warnings = new ArrayList<>();     // one settlement note per pool trip
+    // Results of the last tally(). Written only by the thread that calls tally(), after every
+    // worker has finished, so no worker thread ever touches them.
+    Map<String, Long> totals = Map.of();   // pesewas earned per driver
+    long poolFares = 0;                     // pool fares collected, for the pool report
+    Set<String> warnings = Set.of();        // one settlement note per pool trip
+
+    // What one log file contributes. Each worker builds its own and shares nothing while
+    // it runs; the results are merged on the calling thread once all files are read.
+    record FileTally(Map<String, Long> earnings, long poolFares, Set<String> poolNotes) {
+        FileTally {
+            earnings = Map.copyOf(earnings);
+            poolNotes = Set.copyOf(poolNotes);
+        }
+    }
 
     // Counts every log reader opened and closed. The stress mode reports them.
     static final AtomicInteger READERS_OPENED = new AtomicInteger();
@@ -35,8 +45,11 @@ public class BatchTally {
         }
     }
 
-    // Read one log file and add its records to the shared tallies.
-    void processFile(Path f) {
+    // Read one log file into its own, thread-confined tally.
+    static FileTally processFile(Path f) throws IOException {
+        Map<String, Long> earnings = new HashMap<>();
+        long poolFares = 0;
+        Set<String> poolNotes = new HashSet<>();
         // try-with-resources: the reader is closed on every exit path, including exceptions.
         try (BufferedReader r = openLog(f)) {
             String line;
@@ -47,32 +60,44 @@ public class BatchTally {
                 String type = p[2];
                 long value = Long.parseLong(p[3]);
                 if (type.equals("STANDARD")) {
-                    totals.put(key, totals.getOrDefault(key, 0L) + value * 80 / 100);
+                    earnings.merge(key, value * 80 / 100, Long::sum);
                 } else if (type.equals("POOL")) {
-                    totals.put(key, totals.getOrDefault(key, 0L) + value * 70 / 100);
-                    poolFares = poolFares + value;
-                    addWarning("Pool trip " + id + " for " + key + ": fare " + value + ", driver share 70%");
+                    earnings.merge(key, value * 70 / 100, Long::sum);
+                    poolFares += value;
+                    poolNotes.add("Pool trip " + id + " for " + key + ": fare " + value + ", driver share 70%");
                 }
             }
-        } catch (IOException e) {
-            System.out.println("could not read " + f + ": " + e.getMessage());
         }
-    }
-
-    void addWarning(String msg) {
-        boolean seen = false;
-        for (String w : warnings) {
-            if (w.equals(msg)) { seen = true; break; }
-        }
-        if (!seen) warnings.add(msg);
+        return new FileTally(earnings, poolFares, poolNotes);
     }
 
     long tally(int threads) throws Exception {
-        totals.clear(); poolFares = 0; warnings.clear();
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        for (Path f : listData()) pool.execute(() -> processFile(f));
-        pool.shutdown();
-        pool.awaitTermination(1, TimeUnit.MINUTES);
+        List<Callable<FileTally>> tasks = listData().stream()
+                .<Callable<FileTally>>map(f -> () -> processFile(f))
+                .toList();
+
+        // invokeAll returns only when every task is done. Future.get hands back each file's
+        // result, or rethrows a worker's failure here instead of letting it vanish with the
+        // thread. Closing the executor (try-with-resources) shuts it down and waits.
+        List<FileTally> results = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
+            for (Future<FileTally> result : pool.invokeAll(tasks)) {
+                results.add(result.get());
+            }
+        }
+
+        Map<String, Long> mergedEarnings = new HashMap<>();
+        long mergedPoolFares = 0;
+        Set<String> mergedNotes = new HashSet<>();
+        for (FileTally t : results) {
+            t.earnings().forEach((driver, amount) -> mergedEarnings.merge(driver, amount, Long::sum));
+            mergedPoolFares += t.poolFares();
+            mergedNotes.addAll(t.poolNotes());
+        }
+        totals = Map.copyOf(mergedEarnings);
+        poolFares = mergedPoolFares;
+        warnings = Set.copyOf(mergedNotes);
+
         long grand = 0;
         for (long v : totals.values()) grand += v;
         return grand;

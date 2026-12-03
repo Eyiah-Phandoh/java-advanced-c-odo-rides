@@ -1,0 +1,6 @@
+# branch: fix/shared-state (based on f1ff987); change: per-file confined tallies merged after invokeAll
+# command: java BatchTally stress 200 16
+# date: 2026-12-03T13:51:22Z
+
+--- 200 runs on 16 threads: 0 wrong, 0 with a crashed worker, 200 correct
+--- log readers opened: 30000, closed: 30000

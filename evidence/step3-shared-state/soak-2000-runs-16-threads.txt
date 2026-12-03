@@ -1,0 +1,5 @@
+# branch: fix/shared-state; soak: java BatchTally stress 2000 16
+# date: 2026-12-03T13:51:54Z
+
+--- 2000 runs on 16 threads: 0 wrong, 0 with a crashed worker, 2000 correct
+--- log readers opened: 300000, closed: 300000
