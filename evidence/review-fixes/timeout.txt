@@ -1,0 +1,23 @@
+# Review finding: invokeAll had no time limit, so one hung trip log would stall payroll forever.
+# Check: evidence/review-fixes/TimeoutCheck.java makes trips_042_h17.log hang; time limit set to 2s for the test (production default 10 min).
+# date: 2026-12-03T15:48:06Z
+
+--- java TimeoutCheck interruptible
+settlement failed as expected: settlement did not finish within PT2S; first trip log not settled in time: data\trips_042_h17.log
+mode=interruptible, time limit 2s, failed after 2.1s
+main() returning; the JVM must now exit on its own
+process exit code 0, total wall time 2568 ms
+
+--- java TimeoutCheck stubborn
+settlement failed as expected: settlement did not finish within PT2S; first trip log not settled in time: data\trips_042_h17.log
+mode=stubborn, time limit 2s, failed after 7.1s
+main() returning; the JVM must now exit on its own
+process exit code 0, total wall time 7547 ms
+
+# Before this fix (5bf515c SettlementJob), invokeAll(tasks) had no limit and
+# ExecutorService.close() waits for workers with no limit. Shown below:
+
+======================================================================
+# Same check against the shipped code (5bf515c), which has no time limit: the only change to
+# TimeoutCheck is using the 3-argument SettlementJob constructor. Killed by 'timeout 60' after 60 s.
+process exit code 124 (124 = killed by timeout, still hanging), wall time 60515 ms
