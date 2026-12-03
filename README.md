@@ -1,15 +1,18 @@
 # Odo Rides: Daily Driver Settlement
 
-Starter repository for the **Java Advanced** applied lab. Read the lab brief
-alongside this repository; it explains the business, what you must deliver, and how
-your work is assessed.
+The settlement job reads the day's trip logs and totals what each driver earned, at different shares
+for standard rides (80%) and pool rides (70%), so drivers can be paid.
 
-## What this is
+The original job was unreliable under load: totals came out wrong, workers crashed, and it leaked a
+file handle for every trip log. This version is correct under load, stops loudly instead of
+reporting wrong figures, checks its own totals on every run, and **prints exactly the same earnings
+report** as the original.
 
-This is the settlement job that reads the day's trip logs and totals what each driver earned, at different shares for standard and pool rides. It passes casual use, but under load it is unreliable: the totals are
-sometimes wrong, now and then it crashes, and it leaks resources the longer it runs.
-Your job is to work out why, fix it properly, and prove it is fixed, without changing
-what it reports.
+| Document | What's in it |
+|---|---|
+| [`DIAGNOSIS.md`](DIAGNOSIS.md) | The check-in observations (committed before any code change), then the full diagnosis: root causes, why each failure was intermittent, ranked by risk to Odo |
+| [`DESIGN.md`](DESIGN.md) | Key decisions and the alternatives turned down, how to add deliveries safely, and the improvement |
+| [`evidence/README.md`](evidence/README.md) | Before/after stress results and the other checks, with how to reproduce them |
 
 ## Running it
 
@@ -21,7 +24,7 @@ reads `./data`.
 # build with Maven (produces target/odo-rides.jar)
 mvn -q package
 
-# run the job once and print the driver earnings
+# settle the day: prints driver earnings to stdout and writes an audit file to ./audit
 java -jar target/odo-rides.jar run
 
 # stress: run the job many times and compare each result with the known correct answer
@@ -40,13 +43,30 @@ javac --release 21 -d target/classes $(find src/main/java -name "*.java")
 java -cp target/classes com.amalitech.odorides.OdoRidesApp run
 ```
 
-Run `stress` first, before changing anything. It is your evidence: note how many runs
-come out wrong, how many had a worker thread crash, and the count of log readers opened
-and closed. Run it again after each fix.
+## What `run` produces
 
-## What to hand in
+- **stdout:** the earnings report, in the original format.
+- **`audit/settlement-audit-<UTC time>.txt`:** the reconciliation checks that passed, the control
+  totals (which must match the report), and one row per trip log with its line count, trips,
+  subtotal and SHA-256 fingerprint. The folder is git-ignored.
+- **Exit code 0** when the day settled and reconciled.
 
-See the lab brief: DIAGNOSIS.md, committed before your first code change and using the
-stress results as evidence; a corrected version that is right under load, with before and
-after stress results; a short design rationale; and one improvement. You will talk
-through your work in a live review.
+If anything is wrong, the job prints `SETTLEMENT ABORTED` with the file, the line and the reason
+to stderr, prints **no report** and writes no audit, and exits with code 1. That covers a malformed
+line, an unknown trip type, an invalid fare, an unreadable file, a trip logged twice, or totals
+that don't reconcile. Fix the input and run it again.
+
+## Layout
+
+```
+src/main/java/com/amalitech/odorides/
+  OdoRidesApp.java   commands and exit codes
+  domain/            sealed Trip: StandardTrip, PoolTrip
+  io/                opening, listing and parsing trip logs
+  settlement/        the parallel job, the money rules, the reconciled result
+  audit/             the audit file
+  report/            the earnings report
+  harness/           stress harness and sample-data generator
+data/                sample trip logs and EXPECTED.txt
+evidence/            harness output before, during and after the fixes
+```
