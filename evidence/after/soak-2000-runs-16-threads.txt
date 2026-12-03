@@ -1,6 +1,6 @@
-# commit: 5fc7610 (final code on main)
+# commit: 593f2bc (final code on main)
 # command: java -jar target/odo-rides.jar stress 2000 16
-# date: 2026-12-03T14:22:14Z  java: openjdk version "25.0.5.0.2" 2026-10-22 LTS
+# date: 2026-12-03T15:58:36Z  java: openjdk version "25.0.5.0.2" 2026-10-22 LTS
 
 --- 2000 runs on 16 threads: 0 wrong, 0 with a crashed worker, 2000 correct
 --- log readers opened: 300000, closed: 300000

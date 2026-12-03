@@ -1,4 +1,4 @@
-# commit: 5fc7610; stdout of 'java -jar target/odo-rides.jar run' compared with evidence/before/run-1-thread-reference.txt
+# commit: 593f2bc; stdout of 'java -jar target/odo-rides.jar run' compared with evidence/before/run-1-thread-reference.txt
 # command: diff --strip-trailing-cr <stdout> <reference body>   (CR stripped only because git may check text files out with CRLF on Windows)
 
 result: identical, 15 of 15 lines

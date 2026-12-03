@@ -1,0 +1,16 @@
+# commit: 593f2bc (final code on main)
+# Is the final code still parallel? Wall-clock ms of `java -jar target/odo-rides.jar stress 300 <threads>`
+# (300 full settlements), 3 samples each, 8-core Windows laptop.
+
+ 1 threads: 16004, 16341, 16102   median 16102
+ 2 threads: 11894, 14717, 17075   median 14717
+ 4 threads: 13210, 11065,  9965   median 11065
+ 8 threads:  9146, 10470, 11240   median 10470
+16 threads: 12053, 12967, 12762   median 12762
+
+Reading: the best medians (4 and 8 threads) are about 1.5x faster than 1 thread, so files are
+processed in parallel; no lock serialises the workers. The gain is modest and the samples are
+noisy because each file is only 60 lines: per-file costs (opening, hashing, task hand-off) and the
+single-threaded merge dominate, and 16 threads on 8 cores only adds overhead. For comparison, the
+intermediate step-3 code (before hashing and byte counting) measured about 2x
+(evidence/step3-shared-state/thread-scaling.txt, one sample). Indicative only, not a benchmark.

@@ -47,15 +47,24 @@ java -cp target/classes com.amalitech.odorides.OdoRidesApp run
 ## What `run` produces
 
 - **stdout:** the earnings report, in the original format.
-- **`audit/settlement-audit-<UTC time>.txt`:** the reconciliation checks that passed, the control
-  totals (which must match the report), and one row per trip log with its line count, trips,
-  subtotal and SHA-256 fingerprint. The folder is git-ignored.
+- **`audit/settlement-audit-<UTC time>.txt`:** the folder is git-ignored. The audit contains:
+  - the reconciliation checks that passed, and what each would catch;
+  - the control totals, which must match the report;
+  - each driver's trips and earnings;
+  - any file in the trip log folder that was *not* settled;
+  - one row per trip log with its lines, bytes, trips, subtotal and SHA-256 fingerprint;
+  - the SHA-256 of the exact report text, so a saved report can be matched to its audit.
 - **Exit code 0** when the day settled and reconciled.
 
 If anything is wrong, the job prints `SETTLEMENT ABORTED` with the file, the line and the reason
-to stderr, prints **no report** and writes no audit, and exits with code 1. That covers a malformed
-line, an unknown trip type, an invalid fare, an unreadable file, a trip logged twice, or totals
-that don't reconcile. Fix the input and run it again.
+to stderr, prints **no report** and writes no audit, and exits with code 1. That covers:
+- a malformed line, an unknown trip type or an invalid fare;
+- an unreadable file, or a run that passes its time limit (10 minutes);
+- a trip logged twice;
+- totals that don't reconcile.
+
+Fix the input and run it again. The rules that can stop a run are listed for the business to
+confirm in the "Assumptions to confirm with finance" section of [`DESIGN.md`](DESIGN.md).
 
 ## Layout
 

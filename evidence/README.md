@@ -7,8 +7,12 @@ notes.
 
 ## Before and after
 
-`before/` is the original program (`289af4f`). `after/` is the final code (`5fc7610`). Same
-harness, same commands, same machine.
+`before/` is the original program (`289af4f`) run through the original harness. `after/` is the
+final code (`593f2bc`) run through the packaged harness, with the same commands on the same
+machine. The packaged harness makes the same three comparisons against `EXPECTED.txt` and prints
+the same lines, with one difference in meaning: "crashed" used to mean "a worker died and the run
+carried on"; now a worker failure aborts the run, so "crashed" means "the run aborted", and such a
+run also counts as wrong. See the "Stress harness changes" section of [`DESIGN.md`](../DESIGN.md).
 
 | Harness command | Before: wrong / crashed / correct | After: wrong / crashed / correct |
 |---|---|---|
@@ -26,7 +30,7 @@ harness, same commands, same machine.
 |---|---|---|
 | Readers opened / closed, `stress 200 16` | 30,000 / **0** | 30,000 / 30,000 |
 | Readers opened / closed, soak | not run | 300,000 / 300,000 |
-| Peak OS file handles, `stress 400 1` | **25,651** | 325, flat |
+| Peak OS file handles, `stress 400 1` | **25,651** | 328, flat |
 | `run` (8 threads) | 39 crash traces, total **26,650,542**, exit code 0 | 31,961,066; stdout identical to the reference, byte for byte |
 
 Across all of `after/`: **3,900 settlements, 0 wrong, 0 crashed**, and every reader closed.
@@ -39,9 +43,10 @@ Across all of `after/`: **3,900 settlements, 0 wrong, 0 crashed**, and every rea
 | [`step2-reader-leak/`](step2-reader-leak/) | After try-with-resources: readers opened equals closed, handles flat at about 320. Totals still wrong, as expected at that point. |
 | [`step3-shared-state/`](step3-shared-state/) | After confining state to each file: 0 wrong at 1–64 threads plus a 2,000-run soak. `thread-scaling.txt` shows it's still parallel. |
 | [`step4-failure-propagation/`](step4-failure-propagation/) | Bad input in scratch copies (unknown type, bad fare, missing field, negative fare, invalid UTF-8): the original pays a wrong total with exit code 0; the fix aborts with file and line. |
-| [`step5-packages/`](step5-packages/) | After splitting into packages: same results, same bad-input outcomes. `new-trip-type-compile-check.txt` shows that adding `DeliveryTrip` breaks the build at every rule. |
+| [`step5-packages/`](step5-packages/) | After splitting into packages: same results, same bad-input outcomes. Its `new-trip-type-compile-check.txt` is from that commit, so its line numbers are out of date; the current check is in `after/`. |
 | [`step6-reconciliation-audit/`](step6-reconciliation-audit/) | The improvement: duplicate trips rejected, a deliberately re-introduced merge bug caught on clean data, and a sample audit file. |
-| [`after/`](after/) | Final code, rerun with the same commands as `before/`. |
+| [`review-fixes/`](review-fixes/) | Fixes from an independent review of the pushed work: an upper-case `.LOG` file that my refactor had started skipping (now settled, and unsettled files listed in the audit); a time limit, shown failing a hung read in about 2 s where the previous version was still hanging after 60 s; and each reconciliation check shown catching a fault injected for it. |
+| [`after/`](after/) | Final code, rerun with the same commands as `before/`, plus thread scaling (3 samples each) and the delivery compile check, including what the compiler does *not* check. |
 
 ## Reproducing
 
@@ -52,10 +57,16 @@ java -jar target/odo-rides.jar stress 200 16      # any runs / threads
 java -jar target/odo-rides.jar run
 ```
 
-The bad-input and audit checks are scripted, and only ever work on scratch copies:
-[`step5-packages/reproduce-bad-input.sh`](step5-packages/reproduce-bad-input.sh) and
-[`step6-reconciliation-audit/reproduce-audit-checks.sh`](step6-reconciliation-audit/reproduce-audit-checks.sh).
-Each script's header says how to build the original program it compares against.
+The bad-input, duplicate-trip and reconciliation checks are scripted, and only ever work on
+scratch copies:
+- [`step5-packages/reproduce-bad-input.sh`](step5-packages/reproduce-bad-input.sh)
+- [`step6-reconciliation-audit/reproduce-audit-checks.sh`](step6-reconciliation-audit/reproduce-audit-checks.sh)
+- [`review-fixes/reproduce-reconciliation-checks.sh`](review-fixes/reproduce-reconciliation-checks.sh)
+
+The time-limit and short-read checks are small Java programs, with their run commands in their
+headers: [`TimeoutCheck.java`](review-fixes/TimeoutCheck.java) and
+[`ShortReadCheck.java`](review-fixes/ShortReadCheck.java). Each script's header says how to build
+the original program it compares against.
 
 The handle counts were sampled in PowerShell while the harness ran:
 
@@ -66,3 +77,7 @@ while (-not $p.HasExited) { $p.Refresh(); $p.HandleCount; Start-Sleep -Milliseco
 
 Timings and handle counts come from one Windows laptop (8 cores). They're indicative, not
 benchmarks. Correctness results don't depend on the machine.
+
+Not reproduced: an actual "Too many open files" failure under a low descriptor limit. That needs
+a Linux JVM, for example under `ulimit -n 256`. The leak itself is shown directly by the reader
+counters and the handle counts.

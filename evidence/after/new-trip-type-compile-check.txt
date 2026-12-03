@@ -1,0 +1,34 @@
+# commit: 593f2bc (final code). Proof that a new trip kind cannot be silently missed, and what the compiler does NOT check.
+# Scratch copy of src/ (not committed); the only change: add 'record DeliveryTrip(...) implements Trip' and list it in Trip's permits.
+
+## javac --release 21 -XDshould-stop.ifError=FLOW   (report every exhaustiveness error at once)
+.\com\amalitech\odorides\settlement\FileTally.java:71: error: the switch statement does not cover all possible input values
+            switch (trip) {
+            ^
+.\com\amalitech\odorides\settlement\SettlementRules.java:28: error: the switch expression does not cover all possible input values
+        int percent = switch (trip) {
+                      ^
+2 errors
+javac exit code: 1
+
+## javac --release 21   (plain build: stops at the first file with an error)
+.\com\amalitech\odorides\settlement\FileTally.java:71: error: the switch statement does not cover all possible input values
+            switch (trip) {
+            ^
+1 error
+javac exit code: 1
+
+## After writing a delivery case in both switches (scratch only), the build succeeds:
+##   SettlementRules: case DeliveryTrip delivery -> 85;   FileTally: case DeliveryTrip delivery -> { }
+## Running it on data with one delivery line appended to trips_150_h20.log:
+SETTLEMENT ABORTED, no earnings reported: data\trips_150_h20.log, line 61: unknown trip type "DELIVERY": there is no settlement rule for it
+exit 1
+
+## So the parser, which reads text and is not compiler-checked, still stops the run loudly until
+## it has a DELIVERY case. Places that compile without complaint and must be updated by hand:
+##   io/TripLineParser          add case "DELIVERY"      guarded: unknown type aborts the run (shown above)
+##   harness/DataGenerator      add deliveries to the independently computed expected answer
+##                              guarded: nothing automatic; stress only tests what the data contains
+##   report/SettlementReport    pool-only extra line       report format is fixed by the brief; delivery pay
+##                              is already inside each driver's earnings and the total
+##   audit/AuditTrail           pool-only columns          reconciliation checks are kind-neutral and still apply

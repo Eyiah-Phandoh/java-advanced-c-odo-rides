@@ -1,6 +1,6 @@
-# commit: 5fc7610 (final code on main)
+# commit: 593f2bc (final code on main)
 # command: java -jar target/odo-rides.jar run
-# date: 2026-12-03T14:23:29Z  java: openjdk version "25.0.5.0.2" 2026-10-22 LTS
+# date: 2026-12-03T15:59:36Z  java: openjdk version "25.0.5.0.2" 2026-10-22 LTS
 
 Earnings per driver (pesewas):
   DRIVER_01: 2603875
@@ -17,4 +17,4 @@ Earnings per driver (pesewas):
   DRIVER_12: 2618707
 Pool fares collected: 2916834 (662 pool trips)
 Total paid to drivers: 31961066
-Settlement audit written to audit\settlement-audit-20261203T142330.473Z.txt
+Settlement audit written to audit\settlement-audit-20261203T155937.538Z.txt
