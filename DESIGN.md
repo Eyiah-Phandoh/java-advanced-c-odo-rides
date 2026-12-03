@@ -2,7 +2,8 @@
 
 This explains the main decisions behind the corrected settlement job, the alternatives I turned
 down, and how a new kind of trip (deliveries) gets added without the totals going silently wrong.
-What was broken, and why, is in [`DIAGNOSIS.md`](DIAGNOSIS.md). The proof is in
+What was broken, and why, is in [`DEFECT-REPORT.md`](DEFECT-REPORT.md); defect numbers here refer
+to it. The proof is in
 [`evidence/`](evidence/README.md).
 
 ## Shape of the code

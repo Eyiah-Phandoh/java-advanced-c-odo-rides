@@ -1,0 +1,55 @@
+# Defect report
+
+This is the written diagnosis of the original settlement job (commit `289af4f`): what was wrong, the
+root cause, why it failed only some of the time, and what each defect risks for Odo, ranked by that
+risk. My first observations, committed before any code changed, are in [`DIAGNOSIS.md`](DIAGNOSIS.md),
+the check-in. That file is kept exactly as committed, so its note that the full diagnosis "comes
+later in this file" is out of date: this document is that diagnosis. The figures quoted here come
+from [`evidence/`](evidence/README.md).
+
+## The most dangerous defect: lost driver earnings (#1)
+
+Odo exists to pay drivers correctly, and wrong pay is the fastest way to lose them. The earnings
+race is the one defect that is **frequent, takes money from drivers, and leaves no trace**. With two
+or more threads it was wrong on 199 or 200 of every 200 runs (499 of 500 at 8 threads). Many of
+those runs had no crash and no error at all, for example a total of 31,881,478 instead of
+31,961,066 with the pool figures exactly right. A crash gets noticed; a slightly low number gets
+paid. It also gets worse as Odo grows, because more trips and more threads mean more collisions.
+That's why finance ended up checking every payout by hand.
+
+## Defects, ranked by risk
+
+| # | Defect | Root cause | Why it's intermittent | Risk to Odo |
+|---|---|---|---|---|
+| 1 | Driver earnings lost | Worker threads update a shared `HashMap` with `get` then `put`, a read-modify-write with no synchronisation. Two threads read the same value and one write is lost; a concurrent resize can lose whole entries. `final` only fixes the reference, not the map. | It depends on two threads hitting the same driver at the same instant, so it changes with OS scheduling. One thread never fails; busier days fail more. | **Drivers silently underpaid**, nearly every busy run |
+| 2 | Failures hidden, partial report printed | Tasks go in with `execute()`, so a worker's exception dies with its thread and the rest of that file is skipped. `IOException` is caught, printed and the file skipped. The job then prints whatever totals it has and exits 0. | It only matters when something else fails (#3, #4, #5), and most of those are themselves timing-dependent. | Turns every crash or unreadable file into a **clean-looking but wrong report** |
+| 3 | Unknown trip types and bad fares settled silently | `if STANDARD … else if POOL …` with no `else`: any other type earns 0. Negative fares are accepted and reduce pay. Malformed lines throw, which then hits #2. | Not intermittent, but hidden: it happens every time such a line exists, and the sample data has none. | **Every delivery paid 0** the day deliveries launch, the "silently wrong for a week" the founder described |
+| 4 | Trip log readers never closed | No try-with-resources or `close()`, so each reader holds an OS file handle until garbage collection happens to finalise it. | The leak happens on every run (0 of 30,000 closed, handles reaching 25,651). Whether it *fails* depends on GC timing against the OS file limit, so it looks random. | After a while the job **can't open new trip files**, and through #2 those files are dropped from pay |
+| 5 | Pool notes list crashes workers | A shared `ArrayList` is scanned while other threads `add` to it, causing `ConcurrentModificationException`. Concurrent `add`s also overwrite each other. | Depends on thread timing. Notes came out anywhere from 235 to 622 instead of 662. | Worker crashes (which feed #2), and an incomplete pool report |
+| 6 | Pool fares lost | `poolFares = poolFares + value` on a plain `long` across threads: the same lost-update problem as #1, with no visibility guarantee. | Thread timing, as in #1. | Pool report is short. Driver pay isn't directly affected. |
+| 7 | `awaitTermination` result ignored | If the 1-minute timeout expires, the totals are read while workers are still writing. | Only on a run longer than a minute. Not seen yet, but reachable as data grows. | Wrong totals on the very largest days |
+
+Found while building the improvement, beyond the brief: a trip logged twice, for example in a
+re-delivered file, is **paid twice** with no warning. In the test, one driver was overpaid by
+3,410 pesewas.
+
+## Why the failures only appeared under load
+
+Defects 1, 5 and 6 are data races. They need two threads touching the same data at the same moment.
+With one thread the job is always right, which is why it "works most days" and why spot-checks
+sometimes pass. More files and more threads, in other words a busy day, mean more overlap and
+more lost updates. Defect 4 builds up over a run and fails at a moment set by the garbage
+collector. Defect 2 is what let all of them reach the report without anyone noticing.
+
+## How each was fixed
+
+| # | Fix | Commit |
+|---|---|---|
+| 1, 5, 6, 7 | Each file is settled into its own immutable result on one worker; results come back through `invokeAll` and are merged after all workers finish, so workers share no state | `d5e58cb` |
+| 2 | Worker failures are rethrown on the main thread; the job prints no report and exits with code 1 | `d5e58cb`, `2984426` |
+| 3 | Every line is validated; unknown types are rejected; trip kinds became a sealed type, so a new kind breaks the build until it has rules | `2984426`, `28c5905` |
+| 4 | NIO.2 with try-with-resources: every log is closed on every path | `f1ff987` |
+| Paid twice | Duplicate trip IDs are rejected, naming both locations | `5fc7610` |
+
+Rounding (the driver's share truncated per trip) and the report format were deliberately kept
+exactly as they were. How and why the fixes were built this way is in [`DESIGN.md`](DESIGN.md).

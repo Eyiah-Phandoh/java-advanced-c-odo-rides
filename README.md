@@ -10,7 +10,8 @@ report** as the original.
 
 | Document | What's in it |
 |---|---|
-| [`DIAGNOSIS.md`](DIAGNOSIS.md) | The check-in observations (committed before any code change), then the full diagnosis: root causes, why each failure was intermittent, ranked by risk to Odo |
+| [`DIAGNOSIS.md`](DIAGNOSIS.md) | The diagnosis check-in: what the stress harness showed, committed before any code change and kept as it was |
+| [`DEFECT-REPORT.md`](DEFECT-REPORT.md) | The written diagnosis: each defect's root cause, why it was intermittent, its risk to Odo, ranked, and the most dangerous one |
 | [`DESIGN.md`](DESIGN.md) | Key decisions and the alternatives turned down, how to add deliveries safely, and the improvement |
 | [`evidence/README.md`](evidence/README.md) | Before/after stress results and the other checks, with how to reproduce them |
 
