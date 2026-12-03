@@ -1,5 +1,6 @@
 package com.amalitech.odorides;
 
+import com.amalitech.odorides.audit.AuditTrail;
 import com.amalitech.odorides.harness.DataGenerator;
 import com.amalitech.odorides.harness.StressHarness;
 import com.amalitech.odorides.io.LogOpener;
@@ -8,13 +9,16 @@ import com.amalitech.odorides.settlement.SettlementException;
 import com.amalitech.odorides.settlement.SettlementJob;
 import com.amalitech.odorides.settlement.SettlementResult;
 
+import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Instant;
 
 /**
  * Odo Rides daily driver settlement.
  *
  * <pre>
- *   run                       settle the day's trip logs in ./data and print driver earnings
+ *   run                       settle the day's trip logs in ./data, write the audit to ./audit
+ *                             and print driver earnings
  *   stress [runs] [threads]   settle repeatedly and compare with data/EXPECTED.txt
  *   generate                  regenerate the sample data and expected answer
  * </pre>
@@ -22,6 +26,7 @@ import java.nio.file.Path;
 public final class OdoRidesApp {
 
     private static final Path DATA = Path.of("data");
+    private static final Path AUDIT = Path.of("audit");
     private static final int RUN_THREADS = 8;
     private static final int DEFAULT_STRESS_RUNS = 200;
     private static final int DEFAULT_STRESS_THREADS = 16;
@@ -50,8 +55,18 @@ public final class OdoRidesApp {
     }
 
     private static void settleAndReport() throws SettlementException, InterruptedException {
-        SettlementResult result = new SettlementJob(DATA, RUN_THREADS, LogOpener.utf8()).run();
+        SettlementResult result = new SettlementJob(DATA, RUN_THREADS, LogOpener.nio()).run();
+        // The audit is written before the report: if finance cannot get the audit, they get
+        // no report either, rather than figures they have no way to check.
+        Path audit;
+        try {
+            audit = AuditTrail.write(result, DATA, AUDIT, Instant.now());
+        } catch (IOException e) {
+            throw new SettlementException("could not write the settlement audit in " + AUDIT.toAbsolutePath(), e);
+        }
         SettlementReport.print(result, System.out);
+        // stderr, so the earnings report on stdout stays exactly as it always was.
+        System.err.println("Settlement audit written to " + audit);
     }
 
     private static int intArg(String[] args, int index, int fallback) {

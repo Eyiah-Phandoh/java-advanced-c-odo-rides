@@ -2,15 +2,17 @@ package com.amalitech.odorides.harness;
 
 import com.amalitech.odorides.io.LogOpener;
 
-import java.io.BufferedReader;
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Wraps another {@link LogOpener} and counts readers opened and closed, so the stress
- * harness can prove that no trip log is leaked. The counters are atomics because many
- * worker threads open and close logs at once.
+ * Wraps another {@link LogOpener} and counts logs opened and closed, so the stress harness
+ * can prove that no trip log is leaked. The counters are atomics because many worker
+ * threads open and close logs at once.
  */
 final class CountingLogOpener implements LogOpener {
 
@@ -23,13 +25,19 @@ final class CountingLogOpener implements LogOpener {
     }
 
     @Override
-    public BufferedReader open(Path file) throws IOException {
-        BufferedReader reader = delegate.open(file);
+    public InputStream open(Path file) throws IOException {
+        InputStream stream = delegate.open(file);
         opened.incrementAndGet();
-        return new BufferedReader(reader) {
+        return new FilterInputStream(stream) {
+            private final AtomicBoolean alreadyClosed = new AtomicBoolean();
+
             @Override
             public void close() throws IOException {
-                closed.incrementAndGet();
+                // close() may legitimately be called more than once (for example by a
+                // wrapping reader and by try-with-resources). Count the log once.
+                if (alreadyClosed.compareAndSet(false, true)) {
+                    closed.incrementAndGet();
+                }
                 super.close();
             }
         };

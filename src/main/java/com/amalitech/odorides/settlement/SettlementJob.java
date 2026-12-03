@@ -19,8 +19,9 @@ import java.util.concurrent.Future;
  *
  * <p>Each file is settled on a worker thread into its own {@link FileTally}. Workers share
  * no mutable state, so there is nothing to lock and no update can be lost. The tallies are
- * merged on the calling thread once every file is done. If any file fails, the whole job
- * fails: there is never a partial result.
+ * merged and reconciled on the calling thread once every file is done. If any file fails,
+ * a trip appears twice, or a control check does not balance, the whole job fails: there is
+ * never a partial or unreconciled result.
  *
  * <p>A fixed pool of {@code threads} workers also caps how many trip logs are open at once.
  */
@@ -40,7 +41,8 @@ public final class SettlementJob {
     }
 
     public SettlementResult run() throws SettlementException, InterruptedException {
-        List<Callable<FileTally>> tasks = listLogs().stream()
+        List<Path> logs = listLogs();
+        List<Callable<FileTally>> tasks = logs.stream()
                 .<Callable<FileTally>>map(file -> () -> FileSettler.settle(file, opener))
                 .toList();
 
@@ -53,7 +55,7 @@ public final class SettlementJob {
             }
         }
         try {
-            return SettlementResult.combine(tallies);
+            return SettlementResult.combine(logs.size(), tallies);
         } catch (ArithmeticException e) {
             throw new SettlementException("the day's totals overflowed while merging", e);
         }

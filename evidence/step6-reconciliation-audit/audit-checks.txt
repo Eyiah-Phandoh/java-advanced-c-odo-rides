@@ -1,0 +1,26 @@
+# Reconciliation audit checks. Each case is a scratch copy; the real data/ is untouched.
+# BEFORE = original program (commit 289af4f) forced to 1 thread, so only the new checks differ.
+# AFTER  = this branch, normal 8-thread run.
+# Correct totals for the clean data: total 31961066, pool fares 2916834, 662 pool trips.
+
+======================================================================
+CASE 1: line 1 of trips_001 (DRIVER_03,T001-01,STANDARD,4263) also appended to the end of trips_002
+--- BEFORE (exit code 0)
+Pool fares collected: 2916834 (662 pool trips)
+Total paid to drivers: 31964476
+--- AFTER (exit code 1)
+SETTLEMENT ABORTED, no earnings reported: trip T001-01 appears twice, at data\trips_001_h06.log, line 1 and at data\trips_002_h07.log, line 61; it would be paid twice
+
+======================================================================
+CASE 2: line 5 of trips_010 (DRIVER_06,T010-05,STANDARD,6771) repeated at the end of the same file
+--- BEFORE (exit code 0)
+Pool fares collected: 2916834 (662 pool trips)
+Total paid to drivers: 31966482
+--- AFTER (exit code 1)
+SETTLEMENT ABORTED, no earnings reported: data\trips_010_h15.log, line 61: trip T010-05 already appears on line 5; it would be paid twice
+
+======================================================================
+CASE 3: clean data, but the merge in a scratch copy of SettlementResult is changed to:
+    68:            tally.earningsByDriver().forEach(earnings::put); // INJECTED BUG: overwrites instead of adding
+--- AFTER, with injected bug (exit code 1)
+SETTLEMENT ABORTED, no earnings reported: reconciliation failed, the totals cannot be trusted: sum of per-file driver subtotals = sum of per-driver earnings: 31961066 != 226729

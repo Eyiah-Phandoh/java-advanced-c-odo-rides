@@ -12,6 +12,10 @@ public final class SettlementException extends Exception {
     @Serial
     private static final long serialVersionUID = 1L;
 
+    public SettlementException(String message) {
+        super(message);
+    }
+
     public SettlementException(String message, Throwable cause) {
         super(message, cause);
     }

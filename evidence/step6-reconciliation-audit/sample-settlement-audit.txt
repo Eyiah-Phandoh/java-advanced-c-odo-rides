@@ -1,0 +1,175 @@
+# branch: feature/reconciliation-audit; command: java -jar target/odo-rides.jar run (stdout identical to evidence/before/run-1-thread-reference.txt)
+# stderr: Settlement audit written to audit\settlement-audit-20261203T141725.264Z.txt
+# file below is copied verbatim from audit/
+
+Odo Rides settlement audit
+Settled at:  2026-12-03T14:17:25.264649400Z
+Trip logs:   C:\Users\EyiahPhandoh\Desktop\java-projects\labs\java-advanced-c-odo-rides\data
+
+Reconciliation: PASSED (the job refuses to report if any check fails)
+  [ok] trip logs found = trip logs settled: 150 = 150
+  [ok] lines read = trips settled: 9000 = 9000
+  [ok] sum of per-file driver subtotals = sum of per-driver earnings: 31961066 = 31961066
+  [ok] pool trips counted = pool settlement notes: 662 = 662
+  [ok] no trip id appears more than once across all trip logs
+
+Control totals (must match the earnings report)
+  total paid to drivers:  31961066
+  pool fares collected:   2916834
+  pool trips:             662
+  trips settled:          9000
+  drivers paid:           12
+  trip logs settled:      150
+
+Trip logs (driver subtotal and pool fares in pesewas)
+  file                      lines  trips  pool   driver-sub pool-fares  sha256
+  trips_001_h06.log            60     60     4       202621      14433  dcf7dc7aaf9d04a7d5773889adaf5516148991892ef1674c79729a13ad724101
+  trips_002_h07.log            60     60     7       221466      29342  c8f7d2ab00cdcd3f4d24313dd0bcf0e1de9f5952545ad75cee859775bd5e4bf3
+  trips_003_h08.log            60     60     6       216089      19339  6eb61786642e3759bea5bf16d8c20a1040ab3875d915c9963e9a3f821d66490d
+  trips_004_h09.log            60     60     2       203482       6741  b38a4dfe359e0fe3c0b376a09e5d543e43cc034f2a6ae07d64476ff08381cd30
+  trips_005_h10.log            60     60     5       211090      23545  a628f6803180bd22ea8acb226695bed61227a26e3ea4cf597f09d1ec0eb3756d
+  trips_006_h11.log            60     60     4       215240      12850  a1216abd48e6b27cfa079a405045303496ef5266917ebf6a9d7cb2e8ca9a2412
+  trips_007_h12.log            60     60     3       208669      11430  04ded895e5cf84341de54c7d0da907768cd829d589a1409595914afd0906ea8a
+  trips_008_h13.log            60     60     5       182489      18131  99112c774bb9085ec00eb720310714c052f9ec7816729564bb315e9fdc8c88e7
+  trips_009_h14.log            60     60     2       210966       8827  51905b30c666c2ebab30d3dfea626baed1e2aa0c2eb1a13bd18dfb62d9006253
+  trips_010_h15.log            60     60     3       225623      15074  39a61c8ae41512147c18edcda07b53c0d4e482c3066881e35942fbb903edbdaa
+  trips_011_h16.log            60     60     5       222961      22387  3c55ca49917f5efd647a9cabeaee075fc4bcd4d903ed3d7e6b68d12341a4d24b
+  trips_012_h17.log            60     60     5       199108      23639  a7876eb58f06386b9a1a31e41241728edee6f707ffb9851f1a82e0ebe2636119
+  trips_013_h18.log            60     60     5       216030      21643  6305cf652f8d75e008bfa9b6545f0f773258839317ca81ea239de90e47663b0c
+  trips_014_h19.log            60     60     4       215646      23829  4f41c8f20b62a7c8ba022c02e8d711e3aff19212149bbdeff6b8ab4ac046c65f
+  trips_015_h20.log            60     60     5       203873      27781  e7359fc3b3cc7b49f92aac2394d97cf1eae9b5b10d7810d539efb9377a52a3ac
+  trips_016_h06.log            60     60     5       217952      24482  fa716350d6b183fb3ed992c40cb07f5b65820909a70243f234de3d6cbb304c62
+  trips_017_h07.log            60     60     7       233444      37465  10be1fab2fc4c9eb6cb7b625fe3f56bea27e21856554c6186aebca8ca700ed6f
+  trips_018_h08.log            60     60     3       206175      17185  5411c0abb68f5fa8e15d9258e486658ecfe79b3b1100ca7415b5f9674c1acc97
+  trips_019_h09.log            60     60     7       210080      32083  145dc71e658c6fafdce9096c029192fda6784505a51978927184e54dda134b74
+  trips_020_h10.log            60     60     5       209871      23315  22e7258df3a6f8c7b0efa3fa85cae76e5bd8542098d5ca5401fe398744afcbfd
+  trips_021_h11.log            60     60     1       206386       4542  b49a3e2f627e3905a976c783a5519d67d45ce637ff20bdb0103fbd8321616e0e
+  trips_022_h12.log            60     60     6       232004      33306  f8f6be24c1c024f2a807b8c27a71f076cd35894ea8d0b04d181ff3bf0db73a6c
+  trips_023_h13.log            60     60     4       234171      16350  51b5dcc1c8e6191f3f4d6b8265bd5411fbe64754b1d3c50f40b8f92281b5b012
+  trips_024_h14.log            60     60     7       211999      24559  82c9504a3304bb0869baef2e36f07e3925612f0b3e4de14fe29a0981613c630f
+  trips_025_h15.log            60     60     5       204404      17018  17330cccbe0adbc216ad75fddff868eaa7430d05941afa82b9e7e31f0f32290e
+  trips_026_h16.log            60     60     5       223556      20603  4d10501bc4248bec91ab2e10b0313eff50151a8cf8748294464de103536558e1
+  trips_027_h17.log            60     60     0       222118          0  d831fd7efd3e3415066b04eb01d0fea0acc8311b09e20858fbd3a497b0387acf
+  trips_028_h18.log            60     60     3       220621      13420  ae5fc865d0844ebfcbf61c76cb7c92e2d5987479aa20d54996041af99c892d96
+  trips_029_h19.log            60     60     3       227795      14334  a444b7854968f08bf06c53c8fe72d124631b2cb077338b1087f82c013ffcbff9
+  trips_030_h20.log            60     60     3       218660      11550  7118af99b832d93b4d3eaf0cea43f2a4c7fa3288d11b67fba0359333f967073a
+  trips_031_h06.log            60     60     6       198597      14378  c52277ee1e8beb38f9ceb0e0494cce59043bf9e3cbe1b59d4895586b2fe319a8
+  trips_032_h07.log            60     60     3       194173      10919  fbaa1584113ac4debdd9fa1e33dd41787547a7f0c007393b56441442ce4cc01e
+  trips_033_h08.log            60     60     5       213490      19294  351c953c29eca22ac4e219178510020b618d87c72153294921765832920285b1
+  trips_034_h09.log            60     60     3       224835       9270  897bc0dee3617abc1f73351db51244bc7866ac27c525d85951efc127165a656d
+  trips_035_h10.log            60     60     5       220742      29016  88f7dcb54ad3ade2e8b502c3df6cd5479fae0cab4eb06574848e9bd6256a582d
+  trips_036_h11.log            60     60     8       206659      29950  32e0d2d4f7415f899abed8dc532e663d5d80015bf95bad39d467e41b5e51cfa9
+  trips_037_h12.log            60     60     4       219305      16365  3c378bd995b619914fce06c86140a32eebca8bea7831e22816fbec8043936624
+  trips_038_h13.log            60     60     2       227527      12657  5e24d558364f0af48b1d1d9ea214f5f664362c886322ebdc4a658551c9883835
+  trips_039_h14.log            60     60     4       217338      21731  8dbb2cf0bfdc013b0204ad28507a2c067e0b403c2e15de5dee08f2344a561045
+  trips_040_h15.log            60     60     7       196562      28524  c5aed0c27c00763e1a0059313cca083dbb7da72f0f921c55a9c72000d7dd5c57
+  trips_041_h16.log            60     60     3       209537      12286  7313bddf11f4d5f531dc448765e163caf9c44f14d8c4ce0e4607f2bee72a4400
+  trips_042_h17.log            60     60     6       219037      28610  9aab76e2d37332a670e78ca85dbc96d6090973db87ce7d094865e4a7f5a7a50b
+  trips_043_h18.log            60     60     2       204882       5632  1de3ff79220c2f76a077a3a7d81df57db33b0ec3cfe9b654debee9f6dbdecbed
+  trips_044_h19.log            60     60     4       203297      19186  aa47bc60400bc12d98f630bc5935f7f28043c40d18ff78e867be87f8a4c13893
+  trips_045_h20.log            60     60     3       215478      10629  2f407639afdcc5152a3233bb2693de323b84dc985bfe0fbc3c895bc37251ad2c
+  trips_046_h06.log            60     60     6       203451      18862  697d0fa6d36dbcf5c958d6fa35c9c3e1fe92571ba784a7cb6d7d842136e1d262
+  trips_047_h07.log            60     60     3       211576      14413  a29159da1435bdcb4a4c0351beb047d089725828cf13d355f74a98089654edfc
+  trips_048_h08.log            60     60     5       207617      16977  df3de94e7997e8c5879591101577c81dbadce20fd7eb0538c4337578029056bb
+  trips_049_h09.log            60     60     5       216505      30094  52207ab2dfd0426f1bcefb6a5ef16f4164f949933cccf046917d271b84599b37
+  trips_050_h10.log            60     60     5       204363      21693  4221c27b14b791eda8a1ecafa60d36d530e2b4e5080ac9d49d2723d69c09d47d
+  trips_051_h11.log            60     60     5       216156      19943  7b38abc1a58f6d322de86b824517bbc56a02a78c78d5da58906981546f8b25ca
+  trips_052_h12.log            60     60     3       206091      13116  492d7c411b94abcc54c4fe7bcaa9a1efb367f1bf077c85ba562172b470331cd5
+  trips_053_h13.log            60     60     1       203309       1587  87f6ea2fcdcb332a5d14a9658072f0f65e468daa525fa30574136df49a450574
+  trips_054_h14.log            60     60     4       234714      20653  454d907f89f3c990324d05110f93ba24d9e342472236a79c75f5aeafcf32d52a
+  trips_055_h15.log            60     60     0       204444          0  dc4e0abf01badfb3c315162d08c60fcef6b8886d51618e3117f3da8c5f21ba3f
+  trips_056_h16.log            60     60     4       234279      12214  144a2badb6261819dea9f6ab386135f3dd013bc2dcaf9aceab35fccc8ded3d5a
+  trips_057_h17.log            60     60     2       225726       7917  ce05ea0ca0d7ddbbca19b56fc067fb775db8ef2d2975eedd721c02152b0d9b92
+  trips_058_h18.log            60     60     6       198761      17336  0826c1c0e057dfdcac6278924f1d4a8f0ffad77f9318f275ad2e873daa49e271
+  trips_059_h19.log            60     60     2       211420       9919  d5bd7e3d533ceee66d7a6bb0325282e25defdd7c2511437bce3cf4534402e696
+  trips_060_h20.log            60     60     4       211624      18947  0e93c93da16a4b733b20db59a597b9e2f94979a7d4200d85d963abc87c7e0130
+  trips_061_h06.log            60     60     5       215437      21348  fdadf2f90686c861ec1f6e89bb7d7437dcd35831bee535c79d4ef2272d9781cd
+  trips_062_h07.log            60     60     4       200439      20988  511717f4b3f7ca97e1e8d99de4d3f3f2d58be0a14143b41b4e5cff0849033b31
+  trips_063_h08.log            60     60     3       214000      10988  182b6081ce894ad68b17da39fc3255d4d14ed943989284d932f8e4782e795df6
+  trips_064_h09.log            60     60     7       189271      24189  b52a2ca547545cb23e653b0fc0b08d45db9b29306c85e264fc70e91235c3cf37
+  trips_065_h10.log            60     60     5       226642      20115  f2e10107ea9b81f58b701134f9e059a3f984f238c69c67c95939937689a00dd2
+  trips_066_h11.log            60     60     4       202500      21112  31c160b6a1893de5d43e888bc2578f58c3f4d99dfb38d040b6e016b38b03db32
+  trips_067_h12.log            60     60     2       213479      14286  b978d61b3a47ca8c158e0216be724157b4d4ac7e23f536cb6a845574d10aa250
+  trips_068_h13.log            60     60     3       222529      15717  d7f23aa2d170994561c88390c3cb2e8f7476c8d907d22b617623c2f026a0e18f
+  trips_069_h14.log            60     60     5       197526      23464  6fd4b7f089f9d8dda6c03039f0dde6efc06954fe19e1dc506f2dd36e95664637
+  trips_070_h15.log            60     60     7       207614      34040  bef30f49e19208d25bbb56cc9f535b9639974514de8fb08670b6c9d07df9694a
+  trips_071_h16.log            60     60     7       208862      40442  30e8c580b82890ca4d72223883ff5b3799ee8517c2aa83dea16e19971dd92f9d
+  trips_072_h17.log            60     60     2       239129       7594  c4f566f5baf44af9e3a14285f9fae8baa28fd7e998b0191362e0a82b97041fec
+  trips_073_h18.log            60     60     1       220682       5705  e693924e05b94124bb8af17c9d068d2a7da1c3bc3c3ce333647029e93ec3a03f
+  trips_074_h19.log            60     60     4       216601      18632  d6cab84e19de0592b260d5c0fe47b91c1a511c6811b798dafea3ab9cbbaee425
+  trips_075_h20.log            60     60     4       220922      23652  9ea9ab8b685f29f08ef5a50db1281c5a9d0e785b85870e7283a689ebb6fdbd58
+  trips_076_h06.log            60     60     3       233238      13962  38ae74b3a24339edd06edde03eef25537c177c15bb113fc042af5d21e8830016
+  trips_077_h07.log            60     60     5       216302      20809  6a9b1ae211c326cf70b35a42a5f3b2e22aa1b454f0cceec87ecc4d6e7a876065
+  trips_078_h08.log            60     60     4       221837      17738  566f458636a5eb34e4e2880974fd8e73727ed0833746dfaf7c99c53358e89768
+  trips_079_h09.log            60     60     1       223073       4761  c5570ff3c91f6e31ee154d9c75f9a9d11674fc702f05684c768beaa24062eb9f
+  trips_080_h10.log            60     60     8       207218      39785  7cddc116abad7807225752271538bd779df9630c5bd76a0ef863efaba0be718d
+  trips_081_h11.log            60     60     7       216257      37107  05862e9863d96c8f43cb7ef14243ac7e615bfeb38d1e5d1dd66d43d1e3d996c0
+  trips_082_h12.log            60     60     3       213263      15956  6d55cbbd11ea6ecfb0ee8661060bcb5b26308dee67e4e426bf9b1e8bee97dea0
+  trips_083_h13.log            60     60     7       222827      25736  ab8bf4a97dec4d76ec7a5c46d043d57b499dab60ebc87866a0d7f67c070ea6b5
+  trips_084_h14.log            60     60     3       217086      21781  a30818a53f7d4d67bbf00b8a432cbc475a1e276b10658d2d209e8a5d8f5cb13f
+  trips_085_h15.log            60     60     4       204812      12234  ac2bafc2f640b336d7ccf0b7979359594bcfdf674bd33821770dbca738f64a6f
+  trips_086_h16.log            60     60     6       213592      23242  2bf3b35af62a7dfae552b70052f5760d2c539704bdfabe438b045fc7c6872716
+  trips_087_h17.log            60     60     3       219101       9924  8d18c7d257f21c2cfe0e29287dca12286b670ceabff5701e0bf42dd5929a4c82
+  trips_088_h18.log            60     60     3       208457       8082  b78ffa90c60dab391cb84d645bb4dd6f2d742537f9f64ac81b3af0dd3692c523
+  trips_089_h19.log            60     60     4       202887      16902  548add8b43e00b34ee53f874af511777db3b315582b64ab5f1d73dbf57153dec
+  trips_090_h20.log            60     60     2       203513       9952  7b2f6e96653eadc546c8f7129b6d955ffab8ed467229b54bf3a7c848b01bd3fa
+  trips_091_h06.log            60     60     5       223220      24444  6403be75d4f0c1bd8e4fef3cfd0a7811272d3cf4bae4784c3b7968056e9eeffe
+  trips_092_h07.log            60     60     3       230017      14233  3a71e86013ab557943b229e0d573146a181d68a3ab28f422fe996b19ffe49633
+  trips_093_h08.log            60     60     2       200371       7485  29725a4657a60983192d2874bc23c6d4430ce5eff21bc2d87a171285dfaa4282
+  trips_094_h09.log            60     60     4       217859      24889  02fc509e65b2dae9c4b41f9ff489adcaadb5dd3cbcfb47cd9bc895798d7f9ea0
+  trips_095_h10.log            60     60     4       204201      17548  a68bcf8fafc476a965a75f3ac44c3b81132cbce4bfec70e8eb9bdd646fcabd87
+  trips_096_h11.log            60     60     6       211130      22824  460737011b62dcb9a9fd26dedf6ea9fa574ec654c0c10ea56994bb2606a8b703
+  trips_097_h12.log            60     60     9       200395      29116  700f0eb7faab392b1f4feb17f5c49933bd666501efa61cea0ac44eae6a97819b
+  trips_098_h13.log            60     60     4       210059      20180  8e2da1af2a97e1ad9324fc5da883f2c0b3963fa48ff9dfe5643a1553730804df
+  trips_099_h14.log            60     60     5       209057      24513  1f2d19aec496c6de8cd5108fbc9ff3fce2898f665cbb45fbf54d02d74416fd3c
+  trips_100_h15.log            60     60     8       204719      35200  0b8721a00da0927eda3798bb6fcb29a977d18cf42e298b07f7bf1888a36348cc
+  trips_101_h16.log            60     60     4       215167      26275  0f8fc073005044c9fa29af81f0ad95832f6d86d8ae610f75cf4eaec6302a5dc4
+  trips_102_h17.log            60     60     6       201571      28240  37f8fd185a9e619b226eb08829edb13e46a43acd4fc215a142c4449332f3dd98
+  trips_103_h18.log            60     60     5       206015      19342  fcfa4ce884ce51aa51a81ebf67f9c93135ad93b1ebc1e498c6adff98d4d1db36
+  trips_104_h19.log            60     60     3       207079      19318  c83d1bf57ee8f39e5be410ff0588b23613f648a6465421eb8c501ba2494aaefb
+  trips_105_h20.log            60     60     5       208775      22208  d33b84bd6762728aeee1ae8ab8d5e9e1bb98193f9a3d31f7f915a812617a4f8e
+  trips_106_h06.log            60     60     1       223142       2061  3e4fbefdf80bbd29bf971291011ed668f1e56f1975b4f8f6fdbbf7635ef496e7
+  trips_107_h07.log            60     60     6       213489      29849  554185c4fc7bc750ea445c17975fcc6fff4d8cac8a7045e1b709e30f12cba6bf
+  trips_108_h08.log            60     60     3       200914       9782  ac2186036604b11859d39dde624d7beb1b110651e0d841dfe361e6aeacae81e2
+  trips_109_h09.log            60     60     4       205506      17076  704e5d761ec2fa1d133921f30f58c4f937ed46fe9c025e707d531e341879cebe
+  trips_110_h10.log            60     60     4       213087      22248  550adec8562fe455674fac1bafcd7c2ba3df8f34c32304b90d4ac65fda89bf94
+  trips_111_h11.log            60     60     4       208340      21405  fd21be9e2908bf5d766daad4da436f9955bc40662dc4c48deb12e4b61ef80151
+  trips_112_h12.log            60     60     4       221188      16193  c4ec436f6b593984dc548797640240c9be714160062b10fccdc069d7ffd5e453
+  trips_113_h13.log            60     60     6       206829      22829  cd7091ca5e2a90d7e008bd7856ecebdf10bb6e1b5ec7b5cec6976699e1b114a7
+  trips_114_h14.log            60     60     5       213063      23098  4b86a42186eb534d9b2000157d48dcded6ee6ddc65ef50d53b3243598934ce2a
+  trips_115_h15.log            60     60     4       213581      14621  6a522060e241a001582eef318d3e72460e2e7e20ad373eae6d8b196a6888b821
+  trips_116_h16.log            60     60     5       222499      24348  0ffeb06b422a84712be254d2cc012f85adbc5bfdef716b957aad522f20be87b5
+  trips_117_h17.log            60     60     5       223067      15446  8079c306e142d91dbab30be9354223577c6b3f5626e5e05fa3779cab097ab989
+  trips_118_h18.log            60     60     2       215745       7573  e8a98ff94550005f0426fcbb5b289382d5bd3231601cebccfcface3802112821
+  trips_119_h19.log            60     60     4       235125      21360  19b6fb3569e6b290e7ca1764bd1afad5830a4197b5b4b3eb827abb38ef068162
+  trips_120_h20.log            60     60     3       204896      14812  0d97ba8b8ac3976b312a7853ea3e4f241695a5e3677c816b9bc4b0625c65e3f0
+  trips_121_h06.log            60     60     3       218405       7305  8fb1789c12f04dae7356e482e364a5a8f02dea9a092d73811b34dcb239bc501c
+  trips_122_h07.log            60     60     2       216703       5965  b74e236d175817371975f5ad0081f20a55c0c3094fb9dd7992000f7d7b27bd7a
+  trips_123_h08.log            60     60     4       218381      17902  edf775b89737b967562bb7422b67b843e27bfaa807c4504be9098292859b9b00
+  trips_124_h09.log            60     60     6       207951      26877  a325f377810b2a29713a312e9aecc0f50c416c00d3d920edc17d303ff2467b91
+  trips_125_h10.log            60     60     5       194691      29332  caf342b02185fab02b1eb1a5f15564cb9e5f71a80e03433161de6c2f57484306
+  trips_126_h11.log            60     60     3       208399      16804  9f0bfc7beae9935d49bd2cd1df1a0741d9163a77d7d3575a54ac6c33212aee54
+  trips_127_h12.log            60     60     3       230695       9682  cd205d02498eb868efd4453a5ac93246bfaed41e4677c189d8aca38d780fbbe6
+  trips_128_h13.log            60     60     4       207541      13956  aabf19677b48e42288e365b25d7ce4d59065ba10ced4804cbb29f3371770aa1c
+  trips_129_h14.log            60     60     7       209163      33918  b14c020890262bb4d487b6e602f42810f7cb73a22ecbaa6b4ef05dcbe42e6f68
+  trips_130_h15.log            60     60     4       208086      16164  1a7ceac2edf3aad7c0e666b56be8e7c999649679f5167f5bbabe55be558ae50f
+  trips_131_h16.log            60     60     4       214227      14955  ac0fbc6c505db6116505c6e42b81e1667e3566d7de5286882f3025e0e5b1d3e7
+  trips_132_h17.log            60     60     8       228947      40445  b34ec553d7924bbff476044ad639c127569152a6aa0bf49c18ecf0cbd3d1bde8
+  trips_133_h18.log            60     60     3       195819      17272  20609c7e458d75e9254ab5404c092e7dfc9b7bf436c91439869605b991366a82
+  trips_134_h19.log            60     60     6       209752      28597  24f4583cd147eb48b181fc5ffac80313376d2a18ed785915a1bea97eac9b9967
+  trips_135_h20.log            60     60     4       212152      19820  b6307bd1bbe7ea58910778cb4f7c55264f2561a85f7620c0d89dfa056a52b944
+  trips_136_h06.log            60     60    10       217484      44956  4d3eb9c02e6e814337c8a40f567635bc3e0b52a43d104372a58a8de348647b10
+  trips_137_h07.log            60     60     3       225359      13476  31f3e81b128e973fbe8f3ab8ac59e35385bf2f81b7ec30fb173ff9ad708fa31d
+  trips_138_h08.log            60     60     4       206225      14411  067860e5e7a50e6965bf0c26e258e099763130cab6fabbb8a06b5754abf994e8
+  trips_139_h09.log            60     60     5       211522      24496  28ff5821f6baa646f38c8abe26c358aeeb8c833122d3bf5cf3d048e3879b1a51
+  trips_140_h10.log            60     60     1       217899       6675  562682123e3ace3a16be8e39b54b4cb3e370d4acbfa6cc5ae7cbc19c42c8c517
+  trips_141_h11.log            60     60     7       206082      22811  a8cd0aa1df1b35e982bb95ab8e4f9c1693711bcccb785c2599d031dbaac86dae
+  trips_142_h12.log            60     60     8       200386      27598  50df9d218b8a5f16690f0344d9015b43adddc4b0180fd1dab52ff2a565d3b73f
+  trips_143_h13.log            60     60    10       188818      39715  c6e91aafe0b0d5ef66f0f4ff355937e1baa5b607720d5cab76e72f1fdf2d3a17
+  trips_144_h14.log            60     60     9       216687      48442  6d530ea1255c0bfc49e1cf6e782488406fc652305b198c39e4eeaff1f6c642fe
+  trips_145_h15.log            60     60     7       216434      29940  226d4f91c2236085b32d9039503321f8b305eec687a071ad08f379f61c16be30
+  trips_146_h16.log            60     60     3       229559      12871  825402402283433da3276ba09065a3389ce3d8d47e121f253d706bc359f1e5fd
+  trips_147_h17.log            60     60     7       224383      37903  cbe243e58cea743f3a6220d4cc58b0b683f63bb3c42eb1722c99a72ea3d1671a
+  trips_148_h18.log            60     60     8       203605      34371  2acc6928bf35fe16bb4e69c4aca7de91fc2e4e1918e63b79792a4666ca166eab
+  trips_149_h19.log            60     60     5       203696      17031  bdc1a88a538d2d0117b37203de5bb197090a10019d1a2da9d132a22a72ca718f
+  trips_150_h20.log            60     60     1       226729       3064  5be6988f8774a6cf0a6f0ea6cef6d668cb2a1157e021e37658b35049384522e7

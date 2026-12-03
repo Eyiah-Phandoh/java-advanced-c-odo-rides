@@ -30,7 +30,7 @@ public final class StressHarness {
         long expPoolFares = Long.parseLong(expected[1]);
         int expPoolNotes = Integer.parseInt(expected[2]);
 
-        CountingLogOpener opener = new CountingLogOpener(LogOpener.utf8());
+        CountingLogOpener opener = new CountingLogOpener(LogOpener.nio());
         SettlementJob job = new SettlementJob(dataDirectory, threads, opener);
         int wrong = 0;
         int crashedRuns = 0;
