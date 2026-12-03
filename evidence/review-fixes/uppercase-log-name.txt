@@ -1,0 +1,37 @@
+# Review finding: a trip log whose name is upper case was silently skipped by the shipped code (5bf515c).
+# Scratch copy of data/ with trips_150_h20.log renamed to TRIPS_150_H20.LOG. Correct total: 31961066.
+# date: 2026-12-03T15:44:24Z
+
+--- original program (289af4f, 1-thread variant)
+Total paid to drivers: 31961066
+exit 0
+
+--- shipped code (5bf515c): skips the file, underpays, exit 0, audit says PASSED
+Total paid to drivers: 31734337
+exit 0
+trip logs in its audit: 149
+
+--- fixed (branch fix/log-file-matching)
+Total paid to drivers: 31961066
+exit 0
+trip logs in its audit: 150
+  TRIPS_150_H20.LOG            60     60     1       226729 
+its 'other files' section:
+Other files in the trip log folder (not settled; check none is a misnamed trip log)
+  EXPECTED.txt
+
+
+======================================================================
+# Second case: trips_150_h20.log saved as trips_150_h20.txt (wrong extension).
+# It cannot be settled automatically, but it must not be invisible.
+--- shipped code (5bf515c)
+Total paid to drivers: 31734337
+mentions trips_150_h20.txt anywhere in its audit: 0
+--- fixed
+Total paid to drivers: 31734337
+Other files in the trip log folder (not settled; check none is a misnamed trip log)
+  EXPECTED.txt
+  trips_150_h20.txt
+
+# The total is short in both, as it must be (the file is not a trip log by name), but the fixed
+# audit names the file, so finance can see it before paying.

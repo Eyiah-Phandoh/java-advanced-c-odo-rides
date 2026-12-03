@@ -41,8 +41,8 @@ public final class SettlementJob {
     }
 
     public SettlementResult run() throws SettlementException, InterruptedException {
-        List<Path> logs = listLogs();
-        List<Callable<FileTally>> tasks = logs.stream()
+        TripLogFiles.Listing listing = listLogs();
+        List<Callable<FileTally>> tasks = listing.tripLogs().stream()
                 .<Callable<FileTally>>map(file -> () -> FileSettler.settle(file, opener))
                 .toList();
 
@@ -55,15 +55,15 @@ public final class SettlementJob {
             }
         }
         try {
-            return SettlementResult.combine(logs.size(), tallies);
+            return SettlementResult.combine(listing, tallies);
         } catch (ArithmeticException e) {
             throw new SettlementException("the day's totals overflowed while merging", e);
         }
     }
 
-    private List<Path> listLogs() throws SettlementException {
+    private TripLogFiles.Listing listLogs() throws SettlementException {
         try {
-            return TripLogFiles.list(logDirectory);
+            return TripLogFiles.scan(logDirectory);
         } catch (IOException e) {
             throw new SettlementException("could not list trip logs in " + logDirectory.toAbsolutePath(), e);
         }

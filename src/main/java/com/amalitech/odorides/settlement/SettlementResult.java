@@ -1,5 +1,7 @@
 package com.amalitech.odorides.settlement;
 
+import com.amalitech.odorides.io.TripLogFiles;
+
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,16 +27,18 @@ import java.util.stream.Collectors;
  * @param poolNotes        one settlement note per pool trip
  * @param files            the audit record of each trip log, in file order
  * @param reconciliation   the control checks, all of which passed
+ * @param otherFiles       files in the trip log folder that are not trip logs and were not settled
  */
 public record SettlementResult(SortedMap<String, Long> earningsByDriver, long poolFaresPesewas,
                                Set<String> poolNotes, List<FileSummary> files,
-                               List<ReconciliationCheck> reconciliation) {
+                               List<ReconciliationCheck> reconciliation, List<Path> otherFiles) {
 
     public SettlementResult {
         earningsByDriver = Collections.unmodifiableSortedMap(new TreeMap<>(earningsByDriver));
         poolNotes = Set.copyOf(poolNotes);
         files = List.copyOf(files);
         reconciliation = List.copyOf(reconciliation);
+        otherFiles = List.copyOf(otherFiles);
     }
 
     /** Total paid to all drivers. */
@@ -54,10 +58,11 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, long po
      * Merges the per-file tallies and reconciles them. Runs on one thread, after every worker
      * has finished.
      *
-     * @param filesListed how many trip logs were found, to prove every one was settled
+     * @param listing what was found in the trip log folder, to prove every trip log was settled
      * @throws SettlementException if a trip id appears in two files, or any control check fails
      */
-    static SettlementResult combine(int filesListed, List<FileTally> tallies) throws SettlementException {
+    static SettlementResult combine(TripLogFiles.Listing listing, List<FileTally> tallies)
+            throws SettlementException {
         rejectTripsPaidTwice(tallies);
 
         Map<String, Long> earnings = new HashMap<>();
@@ -79,7 +84,7 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, long po
         long driverEarnings = earnings.values().stream().reduce(0L, Math::addExact);
 
         List<ReconciliationCheck> checks = List.of(
-                new ReconciliationCheck("trip logs found = trip logs settled", filesListed, files.size()),
+                new ReconciliationCheck("trip logs found = trip logs settled", listing.tripLogs().size(), files.size()),
                 new ReconciliationCheck("lines read = trips settled", linesRead, tripsSettled),
                 new ReconciliationCheck("sum of per-file driver subtotals = sum of per-driver earnings",
                         fileSubtotals, driverEarnings),
@@ -89,7 +94,7 @@ public record SettlementResult(SortedMap<String, Long> earningsByDriver, long po
             throw new SettlementException("reconciliation failed, the totals cannot be trusted: "
                     + failed.stream().map(ReconciliationCheck::toString).collect(Collectors.joining("; ")));
         }
-        return new SettlementResult(new TreeMap<>(earnings), poolFares, notes, files, checks);
+        return new SettlementResult(new TreeMap<>(earnings), poolFares, notes, files, checks, listing.otherFiles());
     }
 
     /** A trip id in two files means a log was delivered twice or a trip was double-logged. */

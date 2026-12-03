@@ -65,6 +65,14 @@ public final class AuditTrail {
         line(out, "  drivers paid:           " + result.earningsByDriver().size());
         line(out, "  trip logs settled:      " + result.files().size());
         line(out, "");
+        line(out, "Other files in the trip log folder (not settled; check none is a misnamed trip log)");
+        if (result.otherFiles().isEmpty()) {
+            line(out, "  none");
+        }
+        for (Path other : result.otherFiles()) {
+            line(out, "  " + other.getFileName());
+        }
+        line(out, "");
         line(out, "Trip logs (driver subtotal and pool fares in pesewas)");
         line(out, String.format("  %-24s %6s %6s %5s %12s %10s  %s",
                 "file", "lines", "trips", "pool", "driver-sub", "pool-fares", "sha256"));
