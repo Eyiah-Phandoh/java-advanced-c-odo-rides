@@ -1,4 +1,5 @@
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -36,8 +37,8 @@ public class BatchTally {
 
     // Read one log file and add its records to the shared tallies.
     void processFile(Path f) {
-        try {
-            BufferedReader r = openLog(f);
+        // try-with-resources: the reader is closed on every exit path, including exceptions.
+        try (BufferedReader r = openLog(f)) {
             String line;
             while ((line = r.readLine()) != null) {
                 String[] p = line.split(",");
@@ -85,9 +86,12 @@ public class BatchTally {
         System.out.println("Total paid to drivers: " + grand);
     }
 
+    // Opens a trip log with NIO.2 (UTF-8). The caller owns the reader and must close it,
+    // which is what the harness's opened/closed counters check.
     static BufferedReader openLog(Path f) throws IOException {
+        BufferedReader nio = Files.newBufferedReader(f, StandardCharsets.UTF_8);
         READERS_OPENED.incrementAndGet();
-        return new BufferedReader(new FileReader(f.toFile())) {
+        return new BufferedReader(nio) {
             @Override public void close() throws IOException {
                 READERS_CLOSED.incrementAndGet();
                 super.close();

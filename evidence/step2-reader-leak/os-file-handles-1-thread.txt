@@ -1,0 +1,13 @@
+# branch: fix/reader-leak; change: try-with-resources + Files.newBufferedReader
+# command: java -Xms2g -Xmx2g BatchTally stress 400 1
+# method: identical to evidence/before/os-file-handles-1-thread.txt (PowerShell sampled HandleCount every ~300 ms)
+
+samples: 56,302,301,301,322,318,318,316,318,316,318,322,319,318,318,318,319,318,319,316,318,319,318,319,319,319,318,318,319,318,316,319,316,319,319,319,318,319,316,319,319,318,316,316,319,319,318,318,318,319,319,319,319,318,316,319
+max handles: 322   (before the fix: 25,651)
+
+--- 400 runs on 1 threads: 0 wrong, 0 with a crashed worker, 400 correct
+--- log readers opened: 60000, closed: 60000
+
+Reading: open handles stay flat at about 320 (the JVM's own baseline) for the whole run instead of
+climbing into the tens of thousands. Each trip log is closed as soon as it has been read, so the
+job no longer depends on the garbage collector to release files.

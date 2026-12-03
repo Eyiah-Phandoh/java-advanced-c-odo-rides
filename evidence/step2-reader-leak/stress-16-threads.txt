@@ -1,0 +1,16 @@
+# branch: fix/reader-leak (based on 062505e); change: try-with-resources + Files.newBufferedReader
+# command: java BatchTally stress 200 16
+# date: 2026-12-03T13:46:25Z
+
+run 0: grand 23084322 (expected 31961066), pool fares 2238496 (expected 2916834), pool settlement notes 437 (expected 662), a worker thread crashed
+run 1: grand 26810286 (expected 31961066), pool fares 2542704 (expected 2916834), pool settlement notes 519 (expected 662), a worker thread crashed
+run 2: grand 21113388 (expected 31961066), pool fares 1965944 (expected 2916834), pool settlement notes 368 (expected 662), a worker thread crashed
+run 3: grand 31846406 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 540 (expected 662)
+run 4: grand 31858697 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 471 (expected 662)
+run 5: grand 31854406 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 568 (expected 662)
+run 6: grand 31735837 (expected 31961066), pool fares 2902694 (expected 2916834), pool settlement notes 554 (expected 662)
+run 7: grand 29303279 (expected 31961066), pool fares 2708379 (expected 2916834), pool settlement notes 512 (expected 662), a worker thread crashed
+run 8: grand 31766466 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 523 (expected 662)
+run 9: grand 31887661 (expected 31961066), pool fares 2916834 (expected 2916834), pool settlement notes 570 (expected 662)
+--- 200 runs on 16 threads: 198 wrong, 24 with a crashed worker, 2 correct
+--- log readers opened: 30000, closed: 30000

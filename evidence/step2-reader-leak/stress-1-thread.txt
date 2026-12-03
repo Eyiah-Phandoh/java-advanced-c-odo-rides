@@ -1,0 +1,6 @@
+# branch: fix/reader-leak (based on 062505e); change: try-with-resources + Files.newBufferedReader
+# command: java BatchTally stress 200 1
+# date: 2026-12-03T13:46:11Z
+
+--- 200 runs on 1 threads: 0 wrong, 0 with a crashed worker, 200 correct
+--- log readers opened: 30000, closed: 30000
